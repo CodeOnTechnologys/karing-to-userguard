@@ -1,0 +1,262 @@
+import 'dart:io';
+
+import 'package:karing/app/utils/app_utils.dart';
+import 'package:karing/app/utils/log.dart';
+import 'package:karing/app/utils/platform_utils.dart';
+import 'package:karing/app/utils/vpn_action_handler.dart';
+import 'package:karing/i18n/strings.g.dart';
+import 'package:tray_manager/tray_manager.dart';
+
+class TrayMenuConnected {
+  Future<void> Function()? onDisconnect;
+  Future<void> Function()? onOpen;
+  Future<void> Function()? onExit;
+  Menu? _menu;
+
+  void init({
+    bool openExitOnly = false,
+    Future<void> Function()? onOpen,
+    Future<void> Function()? onExit,
+    Future<void> Function()? onDisconnect,
+  }) {
+    this.onOpen = onOpen;
+    this.onExit = onExit;
+    this.onDisconnect = onDisconnect;
+    _menu = Menu.create();
+    if (_menu == null) {
+      Log.w("Tray Menu creation failed");
+      return;
+    }
+
+    final menuItemDisconnect = MenuItem.createWithLabelAndType(
+      t.meta.disconnect,
+      MenuItemType.normal,
+    )!;
+
+    final menuItemOpen = MenuItem.createWithLabelAndType(
+      t.main.tray.menuOpen,
+      MenuItemType.normal,
+    )!;
+    final menuItemExit = MenuItem.createWithLabelAndType(
+      t.main.tray.menuExit,
+      MenuItemType.normal,
+    )!;
+
+    menuItemDisconnect.addListener((event) async {
+      if (event is MenuItemClickedEvent) {
+        await onDisconnect?.call();
+      }
+    });
+
+    menuItemOpen.addListener((event) async {
+      if (event is MenuItemClickedEvent) {
+        await onOpen?.call();
+      }
+    });
+    menuItemExit.addListener((event) async {
+      if (event is MenuItemClickedEvent) {
+        await onExit?.call();
+      }
+    });
+
+    if (!openExitOnly) {
+      _menu!.addItem(menuItemDisconnect);
+      _menu!.addSeparator();
+    }
+
+    _menu!.addItem(menuItemOpen);
+    _menu!.addItem(menuItemExit);
+  }
+
+  void uninit() {
+    _menu?.dispose();
+  }
+
+  Menu? getMenu() {
+    return _menu;
+  }
+}
+
+class TrayMenuDisconnected {
+  Future<void> Function()? onConnect;
+  Future<void> Function()? onOpen;
+  Future<void> Function()? onExit;
+  Menu? _menu;
+
+  void init({
+    bool openExitOnly = false,
+    Future<void> Function()? onOpen,
+    Future<void> Function()? onExit,
+    Future<void> Function()? onConnect,
+  }) {
+    this.onOpen = onOpen;
+    this.onExit = onExit;
+    this.onConnect = onConnect;
+
+    _menu = Menu.create();
+    if (_menu == null) {
+      Log.w("Tray Menu creation failed");
+      return;
+    }
+
+    final menuItemConnect = MenuItem.createWithLabelAndType(
+      t.meta.connect,
+      MenuItemType.normal,
+    )!;
+
+    final menuItemOpen = MenuItem.createWithLabelAndType(
+      t.main.tray.menuOpen,
+      MenuItemType.normal,
+    )!;
+    final menuItemExit = MenuItem.createWithLabelAndType(
+      t.main.tray.menuExit,
+      MenuItemType.normal,
+    )!;
+
+    menuItemConnect.addListener((event) async {
+      if (event is MenuItemClickedEvent) {
+        await onConnect?.call();
+      }
+    });
+
+    menuItemOpen.addListener((event) async {
+      if (event is MenuItemClickedEvent) {
+        await onOpen?.call();
+      }
+    });
+    menuItemExit.addListener((event) async {
+      if (event is MenuItemClickedEvent) {
+        await onExit?.call();
+      }
+    });
+
+    if (!openExitOnly) {
+      _menu!.addItem(menuItemConnect);
+      _menu!.addSeparator();
+    }
+
+    _menu!.addItem(menuItemOpen);
+    _menu!.addItem(menuItemExit);
+  }
+
+  void uninit() {
+    _menu?.dispose();
+  }
+
+  Menu? getMenu() {
+    return _menu;
+  }
+}
+
+class Tray {
+  TrayIcon? _trayIcon;
+  final TrayMenuConnected _trayConnected = TrayMenuConnected();
+  final TrayMenuDisconnected _trayDisconnected = TrayMenuDisconnected();
+  bool _isConnected = false;
+
+  void init({
+    bool openExitOnly = false,
+    Future<void> Function()? onOpen,
+    Future<void> Function()? onExit,
+  }) {
+    if (!PlatformUtils.isPC()) {
+      return;
+    }
+
+    try {
+      _trayIcon = TrayIcon.create();
+      if (_trayIcon == null) {
+        Log.w(" Tray Icon creation failed");
+        return;
+      }
+      _trayIcon!.addListener((event) {
+        if (event is TrayIconClickedEvent) {
+          onOpen?.call();
+        } else if (event is TrayIconRightClickedEvent) {
+          _trayIcon!.closeContextMenu();
+          _updateContextMenu();
+          _trayIcon!.openContextMenu();
+        }
+      });
+      _trayIcon!.icon = ImageAsset.fromAsset(_getIconDisconnected());
+      _trayIcon!.setVisible(true);
+
+      if (!Platform.isLinux) {
+        _trayIcon!.setTooltip(Platform.isWindows ? 'UserGuard VPN - Disconnected' : AppUtils.getName());
+      }
+    } catch (e) {
+      Log.e("Tray Icon initialization exception: $e");
+    }
+
+    _trayConnected.init(
+      openExitOnly: openExitOnly,
+      onOpen: onOpen,
+      onExit: onExit,
+      onDisconnect: () async {
+        VpnActionHandler.vpnDisconnect?.call("menu", false);
+      },
+    );
+    _trayDisconnected.init(
+      openExitOnly: openExitOnly,
+      onOpen: onOpen,
+      onExit: onExit,
+      onConnect: () async {
+        VpnActionHandler.vpnConnect?.call("menu", false);
+      },
+    );
+    if (Platform.isLinux) {
+      _updateContextMenu();
+      _trayIcon!.setContextMenuTrigger(ContextMenuTrigger.clicked);
+      _trayIcon!.setContextMenuTrigger(ContextMenuTrigger.rightClicked);
+    }
+  }
+
+  void dispose() {
+    _trayConnected.uninit();
+    _trayDisconnected.uninit();
+  }
+
+  void _updateContextMenu() {
+    _trayIcon?.setContextMenu(
+      _isConnected ? _trayConnected.getMenu() : _trayDisconnected.getMenu(),
+    );
+  }
+
+  String _getIconConnected() {
+    if (Platform.isWindows) {
+      return 'assets/images/userguard.ico';
+    }
+    return 'assets/images/tray.png';
+  }
+
+  String _getIconDisconnected() {
+    if (Platform.isWindows) {
+      return 'assets/images/userguard.ico';
+    }
+    return 'assets/images/grey_tray.png';
+  }
+
+  void setConnected(bool connected) {
+    if (_trayIcon == null) {
+      return;
+    }
+    if (connected == _isConnected) {
+      return;
+    }
+    _isConnected = connected;
+    if (Platform.isWindows) {
+      _trayIcon!.setTooltip(connected ? 'UserGuard VPN - Connected' : 'UserGuard VPN - Disconnected');
+    }
+    _updateContextMenu();
+    _trayIcon!.icon = ImageAsset.fromAsset(
+      _isConnected ? _getIconConnected() : _getIconDisconnected(),
+    );
+  }
+
+  void setTitle(String title) {
+    if (_trayIcon == null) {
+      return;
+    }
+    _trayIcon!.setTitle(title);
+  }
+}

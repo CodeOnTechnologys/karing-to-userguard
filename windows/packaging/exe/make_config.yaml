@@ -1,0 +1,9 @@
+script_template: inno_setup.iss
+app_id: 213990FC-78C1-4C4C-A21A-F26121553C87
+app_name: UserGuardVPN
+display_name: UserGuard VPN
+executable_name: UserGuardVPN.exe
+publisher_name: UserGuard
+publisher_url: ""
+create_desktop_icon: true
+setup_icon_file: windows/runner/resources/app_icon.ico

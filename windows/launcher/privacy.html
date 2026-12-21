@@ -1,0 +1,39 @@
+﻿<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>UserGuard VPN | Windows privacy notice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091327;color:#d8e5f8;font:16px/1.58 "Segoe UI",sans-serif}
+main{max-width:740px;margin:auto;padding:28px clamp(18px,5vw,48px) 48px}
+header{border-bottom:1px solid #32435b;padding-bottom:18px}
+.brand{font-weight:650;color:#66d9cd;letter-spacing:.04em}
+h1,h2{color:#f2f7ff;line-height:1.22}h1{font-size:clamp(27px,6vw,38px);margin:10px 0}
+h2{margin:26px 0 8px;font-size:20px;color:#8bcaff}p{margin:8px 0 14px}
+small{color:#a9bdd9}strong{color:#fff}code{overflow-wrap:anywhere;color:#bee1ff}
+aside{background:#142743;border-radius:12px;padding:14px 18px;margin:20px 0}
+@media print{body{background:white}body,h1,h2,small,strong,code,.brand{color:black}aside{background:#eee}}
+</style></head>
+<body><main>
+<header><div class="brand">UserGuard VPN · Windows</div>
+<h1>Privacy notice</h1><small>Updated 22 December 2026</small></header>
+<p>This notice covers the UserGuard VPN Windows launcher and its Karing-based VPN client. Your subscription provider supplies the server list. Ask your provider what it records, who receives those records and how long it keeps them.</p>
+<aside><strong>Keep your subscription link private.</strong> Someone who has the link may be able to download your server settings. If you share it by mistake, ask your provider to replace it.</aside>
+<h2>Profiles and device identification</h2>
+<p>The app saves your subscription links, server details, credentials and settings in your Windows profile. Adding or refreshing a subscription sends a request to its provider. The provider can see the requesting IP address and identify the subscription from its link.</p>
+<p>On the Add Profile Link screen, the launcher turns on <strong>X-HWID</strong> by default. This setting lets the app send a device identifier to the provider, which can associate the device with your subscription. You can switch it off before saving. Check each existing profile separately.</p>
+<h2>Announcements on the home screen</h2>
+<p>Even when the VPN is disconnected, the dashboard can check the first enabled subscription with a supported link at <strong>vpn.userguard.net</strong>. It sends an HTTPS HEAD request using your private subscription URL and an app identifier. This separate check does not add X-HWID.</p>
+<p>The dashboard reads the announcement from the response headers. It normally checks again after 30 minutes and can retry after about three minutes if a request fails. It keeps the last message in memory during temporary outages. Disable or remove the matching subscription to stop checks for that link.</p>
+<h2>Traffic, DNS and server selection</h2>
+<p>Your routing rules, TUN or proxy settings and selected server determine which connections go through the VPN. Traffic routed directly uses your regular network. The VPN server can see connection details such as your IP address and destination addresses. The DNS resolver can receive the domain names you look up. Server tests contact nodes to measure response times.</p>
+<p>The dashboard uses Windows accessibility features to read connection status, traffic counters and server labels from the app and to operate its controls. It infers country flags locally from server names.</p>
+<h2>Diagnostics and updates</h2>
+<p>When <strong>Application Improvement Data</strong> is enabled, the client may send device and Windows details, app version, logs and crash reports to the Sentry error reporting service. You can turn it off under <strong>Settings → About</strong>. The app may also contact services for updates, rules, notices and configuration. Those requests are separate from diagnostic reporting.</p>
+<h2>Remove local data</h2>
+<p>Remove subscriptions in <strong>My Profiles</strong>. Uninstalling the app leaves profile files and backups on this PC. To remove them, exit UserGuard VPN from the system tray, save anything you need, then delete only the UserGuard VPN data folder at <code>%APPDATA%\UserGuard\UserGuard VPN</code>. This does not delete records held by your provider.</p>
+<h2>Privacy questions</h2>
+<p>For UserGuard subscriptions, use the Contact section at <strong>userguard.net</strong>. For other subscriptions, contact the provider that issued the link. Leave private links and credentials out of support messages.</p>
+</main></body></html>
+

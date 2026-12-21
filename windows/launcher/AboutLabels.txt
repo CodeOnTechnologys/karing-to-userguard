@@ -1,0 +1,27 @@
+About	Name
+Acerca de	Nombre
+Giới thiệu	Tên
+Hakkında	Ad
+Informazioni	Nome
+O aplikacji	Nazwa
+Om	Namn
+Om	Navn
+Over	Naam
+Sobre	Nome
+Tentang	Nama
+À propos	Nom
+Über	Name
+Σχετικά	Όνομα
+О Karing	Название
+Про програму	Назва
+درباره	نام
+عن	اسم
+کے بارے میں	نام
+के बारे में	नाम
+সম্পর্কে	নাম
+ਬਾਰੇ	ਨਾਮ
+เกี่ยวกับ	ชื่อ
+关于	名称
+詳細	名前
+關於	名稱
+정보	이름

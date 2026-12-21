@@ -1,0 +1,5 @@
+UserGuard VPN saves profiles and private subscription links on this PC. Your provider receives subscription requests. X-HWID can send a device ID. You can turn it off before saving a link.
+
+The dashboard can check UserGuard announcements even when disconnected. To turn off crash reporting, go to Settings → About → Application Improvement Data.
+
+Read the privacy notice below for details.
