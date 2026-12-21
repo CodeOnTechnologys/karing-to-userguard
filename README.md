@@ -1,122 +1,78 @@
-<h1 align="center">
-  <img src="./README_assets/img/mascot.jpg" alt="Karing" width="256" />
-  <br>
-  Karing - Simple & Powerful proxy utility
-  <br>
-</h1>
+﻿<p align="center">
+  <img src="./assets/images/userguard.png" alt="UserGuard shield" width="96">
+</p>
 
-<h3 align="center">
-A <a href="https://github.com/SagerNet/sing-box">singbox</a> GUI based on <a href="https://github.com/flutter/flutter">flutter</a>.
-</h3>
+# UserGuard VPN for Windows
 
-English | [简体中文](./README_cn.md) | [繁體中文](./README_tw.md) | [日本語](./README_ja.md) | [한국어](./README_ko.md) | [Español](./README_es.md) | [Français](./README_fr.md) | [Deutsch](./README_de.md) | [Italiano](./README_it.md) | [Tiếng Việt](./README_vi.md) | [Türkçe](./README_tr.md) | [Русский](./README_ru.md) | [فارسی](./README_fa.md) | [العربية](./README_ar.md) | [Português](./README_pt.md) | [Português (BR)](./README_pt_BR.md) | [Українська](./README_uk.md) | [Polski](./README_pl.md) | [اردو](./README_ur.md) | [Svenska](./README_sv.md) | [Norsk](./README_no.md) | [Nederlands](./README_nl.md) | [हिन्दी](./README_hi.md) | [Ελληνικά](./README_el.md) | [Dansk](./README_da.md) | [বাংলা](./README_bn.md) | [ไทย](./README_th.md) | [ਪੰਜਾਬੀ](./README_pa.md)
+**Version 0.0.01 · Windows x64** · [Privacy notice](./windows/launcher/privacy.html) · [Build instructions](#build-on-windows) · [License](./LICENSE.md)
 
-### Note: Karing has not opened any channel related to Karing on any video platform
+UserGuard VPN is a Windows client based on [Karing](https://github.com/KaringX/karing). Choose a server by country and ping, or let **Auto Select** pick one. The dashboard shows the active server, connection time, transfer speeds and traffic totals.
 
-## Features
-- Compatible with Clash, V2ray/V2fly, Sing-box, Shadowsocks, Sub, Github Subscriptions.
-  - Full `clash` config supported, Partial `clash.meta` config supported.
+<p align="center">
+  <img src="./README_assets/demo/userguard-home.png" width="42%" alt="Disconnected dashboard with Auto Select and the power button">
+  &nbsp;
+  <img src="./README_assets/demo/userguard-connected.png" width="42%" alt="Connected dashboard with a Japanese server, traffic counters and a sample provider announcement">
+</p>
 
-- A set of routing rules applied to multiple subscription sources automatically selects efficient nodes.
-- Supports custom routing rule groups and node groups.
-  - Customizes default routing rule groups for novice users - ready to use right out of the box.
-  - Built-in geo-IP, geo-site, ACL, and [other rulesets](https://github.com/KaringX/karing-ruleset/)
+<p align="center"><em>Dashboard previews use sample data.</em></p>
 
-- Backup and synchronization, synchronizing multiple devices with a single configuration.
-  - Supports iCloud synchronization [IOS/MacOS].
-  - Supports synchronization within the local area network.
-  - Supports WebDAV.
-  - Supports importing/exporting ZIP files.
+## Install and connect
 
-- Built-in support for [the modified sing-box core](https://github.com/KaringX/sing-box).
-- Introduces a beginner mode for simpler configuration.
-- Plan to support more platforms.
+You need a Windows x64 PC and a VPN subscription or server profile. The installer includes no subscription credentials.
 
-## Promotion
-<details>
-<summary>View all promotions
+1. Look for `UserGuard-VPN-Setup.exe` under **Releases** in this repository. If no installer is published, see [Build on Windows](#build-on-windows). Version 0.0.01 is unsigned, so Windows may show an unknown publisher warning.
+2. Exit any running copy of Karing or UserGuard VPN from the system tray. Run Setup and open **UserGuard VPN** from the Start menu. The launcher requests administrator access for TUN mode.
+3. Select **Add profile → Add Profile Link**, paste your subscription URL and review **X-HWID** before saving. The launcher enables it by default on this form. Turn it off if you do not want to send a device identifier to your provider.
+4. Open **Current server** to compare ping times or keep **Auto Select**. Press the power button and wait for **Connected**.
 
-### 推荐机场
+## Dashboard controls
 
-[狗狗加速 —— 技术流机场 Doggygo VPN](https://2.x31415926.top/redir.html?url=aHR0cHM6Ly93d3cuZGc2LnRvcC8jL3JlZ2lzdGVyP2NvZGU9bEZINGlpOUQ=&i=3eb&t=1723644053)
+| Control | What it does |
+| --- | --- |
+| **Current server** | Opens the server list. Flags come from country names and codes in server labels, so they may differ from the physical server location. |
+| **Rule / Global** | Uses your routing rules or sends proxied traffic through the selected server. |
+| **Info** | Shows a supported UserGuard subscription announcement when available. Select the card to read the full message. |
+| **Notices** | Opens the app inbox, including announcements from a linked provider. |
+| **Classic view** | Opens the original controls for TUN, DNS and advanced routing. Select **Modern** to return. |
 
-- 高性能海外机场，海外团队，无跑路风险
-- 专属链接注册送 3 天，每天 1G 流量 [免费试用](https://2.x31415926.top/redir.html?url=aHR0cHM6Ly93d3cuZGc2LnRvcC8jL3JlZ2lzdGVyP2NvZGU9bEZINGlpOUQ=&i=3eb&t=1723644053)
-- 优惠套餐每月仅需 15.8 元，160G 流量，年付 8 折
-- 全球首家支持`Hysteria2` 协议，集群负载均衡设计，高速专线，极低延迟，无视晚高峰，4K 秒开
-- 解锁流媒体及 ChatGPT
+If the dashboard is missing, launch `UserGuard VPN.exe` and use the English interface. The launcher relies on Windows accessibility labels in the matching Flutter runtime. Running the internal `karing.exe` directly bypasses the dashboard.
 
-[👉更多机场优惠 每日更新](https://2.x31415926.top/)
+## Privacy and local data
 
-</summary>
+Keep subscription URLs, credentials, private keys and profile exports out of public issues and commits. Redact them from logs and screenshots before sharing.
 
-### 🤝VPN Providers Collaboration Announcement
-- 👉[Contact information and forms of cooperation](https://karing.app/blog/isp/cooperation#for-vpn-providers-from-other-regions)👈
-</details>
+The dashboard checks the first supported, enabled UserGuard subscription for announcements using an HTTPS HEAD request. It can do this while disconnected, normally every 30 minutes. This check uses the private subscription URL and omits X-HWID. Disable or remove the matching profile to stop checks for that link.
 
-## System Requirements
-- Windows >= 10 (64-bit only)
-- Android >= 8 (arm64-v8a, armeabi-v7a)
-- Linux (64-bit only, glibc >= 2.38 for current .deb packages)
-- IOS >= 15
-- MacOS >= 12 (Intel, Apple Silicon)
-- TvOS >= 17
+- Review **Application Improvement Data** under **Settings → About** to control diagnostic reporting.
+- Uninstall through **Windows Settings → Apps**. Profiles and backups remain in `%APPDATA%\UserGuard\UserGuard VPN`.
+- Read the [Windows privacy notice](./windows/launcher/privacy.html) for details about DNS, routing, diagnostics and data removal.
 
-## Install
-- **IOS/TvOS AppStore**: (Search Keywords: karing vpn)
-  - https://apps.apple.com/us/app/karing/id6472431552
-- **IOS/TvOS TestFlight**:
-  - https://testflight.apple.com/join/RLU59OsJ
-- **Android**:
-  - [https://karing.app/download](https://karing.app/download)
-  - https://github.com/KaringX/karing/releases/latest
-  - APKPure https://apkpure.com/p/com.nebula.karing
-  - Amazon AppStore https://www.amazon.com/gp/product/B0DJSQDDM8
-- **Windows/Macos/Linux**:
-  - [https://karing.app/download](https://karing.app/download)
-  - https://github.com/KaringX/karing/releases/latest
-  - `brew install karing`
-  - On Linux, if an in-app update fails, dismiss the error and choose **Not Now** to return to Settings.
+## Build on Windows
 
-### FAQ
+**This repository supports rebuilding the Windows runner, launcher and installer.** A full Flutter build requires private dependencies absent from this source tree. The Windows build reuses the compiled Flutter payload, plugins and VPN service from Karing `1.2.28+3100`. Editing Dart files alone will not change that payload.
 
-> [FAQ|en](https://karing.app/en/faq/)
+Install the following dependencies on the build PC.
 
+- Karing `1.2.28+3100` in `%ProgramFiles%\Karing`
+- Flutter on `PATH` with Windows desktop artifacts
+- Visual Studio 2026 Build Tools with the C++ desktop workload, Windows SDK and CMake
+- The .NET Framework 4.x C# compiler and Inno Setup 6
 
-## Screenshots
+Exit UserGuard VPN from the system tray. Run these commands in PowerShell from the repository root.
 
-<div align="center">
-  <img src="./README_assets/demo/home.png" alt="demo1" width="50%" />
-  </br></br>
-  <img src="./README_assets/demo/select_server.png" alt="demo2" width="50%" />
-    </br></br>
-  <img src="./README_assets/demo/connections.png" alt="demo3" width="50%" />
-  </br></br>
-  <img src="./README_assets/demo/setting.png" alt="demo4" width="50%" />
-  </br></br>
-  <img src="./README_assets/demo/routing_group.png" alt="demo5" width="50%" />
-  </br></br>
-  <img src="./README_assets/demo/add_profile_link.png" alt="demo6" width="50%" />
-</div>
+```powershell
+flutter precache --windows
+.\windows\local_runner\build.ps1
+.\windows\launcher\build.cmd
+.\windows\packaging\exe\build-userguard.ps1
+```
 
-## Contributions
-[welcome to report issue!](https://github.com/KaringX/karing/issues)
+Keep `UserGuard VPN.exe` beside the generated `UserGuard VPN\` directory when testing locally. The installer is written to `build\installer\UserGuard-VPN-Setup.exe`. See the [Windows build notes](./windows/local_runner/README.md) for packaging tests and runtime details.
 
-## Donate
-![donate](./README_assets/img/donate-usdt.jpg)
+## Publishing a release
 
-## Projects
-### Acknowledgement: Karing was based on or inspired by these projects and so on:
+Use the tag `v0.0.01` for this build. Attach the installer to the GitHub release. Before publishing, review the staged files and exclude local profiles, signing material, `android/key.properties`, the generated runtime directory and build outputs. The upstream updater does not package UserGuard's custom Windows launcher.
 
-- [flutter](https://flutter.dev/): makes it easy and fast to build beautiful apps for mobile and beyond.
-- [singbox](https://sing-box.sagernet.org/): The universal proxy platform.
-- [Meta-Docs](https://wiki.metacubex.one/config/): Clash.Meta docs
+## Credits and license
 
-### Karing Team:
-- [Karing](https://karing.app): https://karing.app
-- [Clash Mi](https://clashmi.app/): https://clashmi.app/
-- [sing-poet](https://github.com/KaringX/sing-poet)
-
-## Star History
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=KaringX/karing&type=Date)](https://star-history.dera.page/#KaringX/karing&Date)
+UserGuard VPN builds on [Karing](https://github.com/KaringX/karing), [Flutter](https://flutter.dev/) and [sing-box](https://github.com/KaringX/sing-box). The original Karing source is copyright © 2024 nebula and is licensed under the [GNU GPL version 3 or later](./LICENSE.md). Third-party components retain their respective licenses.
