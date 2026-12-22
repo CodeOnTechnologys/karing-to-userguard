@@ -20,7 +20,6 @@ foreach ($name in 'tray.ico','grey_tray.ico') {Copy-Item assets/images/userguard
 foreach ($name in 'tray.png','grey_tray.png','app_icon_128.png','app_icon_256.png') {Copy-Item assets/images/userguard.png "$assets\assets\images\$name" -Force}
 $meta=Get-Content "$assets\version.json" -Raw | ConvertFrom-Json
 $meta.app_name='UserGuard VPN'
-$meta.version='0.0.01'
-$meta.build_number='0'
+# Preserve the version and build number checked by the compiled Flutter app.
 [IO.File]::WriteAllText("$assets\version.json",($meta | ConvertTo-Json -Compress))
 Get-Item "$out\karing.exe" | Select-Object FullName

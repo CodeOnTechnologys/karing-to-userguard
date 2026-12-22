@@ -1,6 +1,12 @@
 ﻿param([switch]$TestInstall)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
+$runtime = Join-Path $root 'UserGuard VPN'
+$meta = Get-Content "$runtime\data\flutter_assets\version.json" -Raw | ConvertFrom-Json
+if ((Get-Item "$runtime\karing.exe").VersionInfo.FileVersion -ne '1.2.28+3100' -or
+    "$($meta.version)+$($meta.build_number)" -ne '1.2.28+3100') {
+    throw 'The Windows runner and Flutter assets must both match Karing 1.2.28+3100.'
+}
 $out = Join-Path $root 'build\installer'
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe","${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe","$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

@@ -63,4 +63,4 @@ Edit windows/launcher/privacy.html and the English and Chinese summaries in asse
 
 ## Windows release version
 
-The UserGuard VPN Windows release displays 0.0.01. Its numeric Windows version is 0.0.1.0. The upstream Flutter payload remains Karing 1.2.28+3100. The launcher displays the UserGuard release in the About version row when the packaged client reports its own build. The upstream updater remains independent.
+The UserGuard VPN launcher and installer display 0.0.01. Their numeric Windows version is 0.0.1.0. Keep the internal karing.exe and Flutter version.json at 1.2.28+3100 to pass the compiled app's startup check. The launcher displays the UserGuard release in the About version row. The upstream updater remains independent.

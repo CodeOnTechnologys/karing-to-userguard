@@ -11,8 +11,8 @@ add_executable(UserGuardVPN WIN32
 target_compile_features(UserGuardVPN PRIVATE cxx_std_17)
 target_include_directories(UserGuardVPN PRIVATE "${R}" .. "${W}/include" "${E}")
 target_compile_definitions(UserGuardVPN PRIVATE NOMINMAX UNICODE _UNICODE
-  FLUTTER_VERSION_MAJOR=0 FLUTTER_VERSION_MINOR=0 FLUTTER_VERSION_PATCH=1
-  FLUTTER_VERSION_BUILD=0 FLUTTER_VERSION="0.0.01")
+  FLUTTER_VERSION_MAJOR=1 FLUTTER_VERSION_MINOR=2 FLUTTER_VERSION_PATCH=28
+  FLUTTER_VERSION_BUILD=3100 FLUTTER_VERSION="1.2.28+3100")
 target_link_libraries(UserGuardVPN PRIVATE "${E}/flutter_windows.dll.lib" dwmapi)
 # The precompiled Dart app validates the filename on startup.
 set_target_properties(UserGuardVPN PROPERTIES OUTPUT_NAME karing)
