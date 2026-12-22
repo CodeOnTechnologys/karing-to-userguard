@@ -4,7 +4,7 @@
 
 # UserGuard VPN for Windows
 
-**Version 0.0.01 · Windows x64** · [Privacy notice](./windows/launcher/privacy.html) · [Build instructions](#build-on-windows) · [License](./LICENSE.md)
+**Version 0.0.01 · Windows x64** · [Run locally](#run-the-project-locally) · [Build instructions](#build-on-windows) · [Privacy notice](./windows/launcher/privacy.html) · [License](./LICENSE.md)
 
 UserGuard VPN is a Windows client based on [Karing](https://github.com/KaringX/karing). Choose a server by country and ping, or let **Auto Select** pick one. The dashboard shows the active server, connection time, transfer speeds and traffic totals.
 
@@ -16,11 +16,25 @@ UserGuard VPN is a Windows client based on [Karing](https://github.com/KaringX/k
 
 <p align="center"><em>Dashboard previews use sample data.</em></p>
 
+## Run the project locally
+
+If the project folder contains both `UserGuard VPN.exe` and the `UserGuard VPN` folder, you can run it without installing developer tools. Exit any running copy of UserGuard VPN or Karing from the system tray first. Otherwise the launcher may bring the existing window to the front.
+
+Double-click **UserGuard VPN.exe** in the project root, or open PowerShell in the folder containing `pubspec.yaml` and run
+
+```powershell
+Start-Process -FilePath '.\UserGuard VPN.exe' -Verb RunAs
+```
+
+Approve the Windows administrator prompt for TUN mode. The UserGuard VPN dashboard should open. To connect, follow steps 3 and 4 under [Install and connect](#install-and-connect).
+
+If you cloned the repository, the generated launcher and runtime are excluded from Git. Follow [Build on Windows](#build-on-windows) first. The usual `flutter run -d windows` command requires the private `../vpn-service/` dependency, which is missing from this checkout.
+
 ## Install and connect
 
 You need a Windows x64 PC and a VPN subscription or server profile. The installer includes no subscription credentials.
 
-1. Look for `UserGuard-VPN-Setup.exe` under **Releases** in this repository. If no installer is published, see [Build on Windows](#build-on-windows). Version 0.0.01 is unsigned, so Windows may show an unknown publisher warning.
+1. To install on another Windows x64 PC, copy only `build\installer\UserGuard-VPN-Setup.exe` to that PC. You can also check **Releases** for a published installer or [build one](#build-on-windows). Version 0.0.01 is unsigned, so Windows may show an unknown publisher warning.
 2. Exit any running copy of Karing or UserGuard VPN from the system tray. Run Setup and open **UserGuard VPN** from the Start menu. The launcher requests administrator access for TUN mode.
 3. Select **Add profile → Add Profile Link**, paste your subscription URL and review **X-HWID** before saving. The launcher enables it by default on this form. Turn it off if you do not want to send a device identifier to your provider.
 4. Open **Current server** to compare ping times or keep **Auto Select**. Press the power button and wait for **Connected**.
@@ -51,6 +65,8 @@ The dashboard checks the first supported, enabled UserGuard subscription for ann
 
 **This repository supports rebuilding the Windows runner, launcher and installer.** A full Flutter build requires private dependencies absent from this source tree. The Windows build reuses the compiled Flutter payload, plugins and VPN service from Karing `1.2.28+3100`. Editing Dart files alone will not change that payload.
 
+### First build from a fresh checkout
+
 Install the following dependencies on the build PC.
 
 - Karing `1.2.28+3100` in `%ProgramFiles%\Karing`
@@ -68,6 +84,24 @@ flutter precache --windows
 ```
 
 Keep `UserGuard VPN.exe` beside the generated `UserGuard VPN\` directory when testing locally. The installer is written to `build\installer\UserGuard-VPN-Setup.exe`. See the [Windows build notes](./windows/local_runner/README.md) for packaging tests and runtime details.
+
+### Rebuild after editing the launcher
+
+If the generated `UserGuard VPN` runtime folder is already present, you can test changes to the C# dashboard and launcher without reinstalling Karing. Exit the app from the tray, then run these commands from the project root in PowerShell.
+
+```powershell
+.\windows\launcher\build.cmd
+if ($LASTEXITCODE) { throw 'Launcher build failed' }
+Start-Process -FilePath '.\UserGuard VPN.exe' -Verb RunAs
+```
+
+To distribute the changes, exit the app and run `.\windows\packaging\exe\build-userguard.ps1` again.
+
+### Troubleshooting startup
+
+- **Invalid version** — The launcher and installer display `0.0.01`. The internal `UserGuard VPN\karing.exe` must report `1.2.28+3100`, and `UserGuard VPN\data\flutter_assets\version.json` must contain version `1.2.28` and build number `3100`. Rebuild with the matching Karing release or reinstall the corrected package.
+- **Runtime missing** — Keep the generated folder beside the launcher. If you only have the installer, run Setup and use the Start menu shortcut.
+- **Build cannot find Karing** — The first build reads `%ProgramFiles%\Karing\karing.exe`. Installing UserGuard VPN alone does not create this path.
 
 ## Publishing a release
 
