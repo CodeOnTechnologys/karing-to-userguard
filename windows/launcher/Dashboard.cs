@@ -60,10 +60,23 @@ internal sealed partial class Dashboard : Form {
         public bool profiles {get{return heading=="My Profiles";}}
         public bool addHeading {get{return heading=="Add Profile";}}
         public bool adding {get{return IsImportPage(this);}}
+        public bool link {get{return heading=="Add Profile Link";}}
+        public readonly List<LinkControl> linkFields=new List<LinkControl>();
+        public readonly List<LinkControl> linkRows=new List<LinkControl>();
         public readonly List<PickerRow> servers=new List<PickerRow>();
         public string heading="";
         public Rectangle body;
-        public bool Settled {get{return !body.IsEmpty && Math.Abs(body.Left-area.Left)<=1 && Math.Abs(body.Right-area.Right)<=1;}}
+        public bool Settled {
+            get {
+                if(body.IsEmpty)return false;
+                if(link){
+                    int left=body.Left-area.Left,right=area.Right-body.Right;
+                    return left>=0 && right>=0 && left<=area.Width/6 && right<=area.Width/6 &&
+                        Math.Abs(left-right)<=2;
+                }
+                return Math.Abs(body.Left-area.Left)<=1 && Math.Abs(body.Right-area.Right)<=1;
+            }
+        }
         public Dictionary<int,string> rows=new Dictionary<int,string>();
         public string status="",duration="—",down="—",up="—",received="—",sent="—",server="";
         public Rectangle area;
@@ -135,7 +148,7 @@ internal sealed partial class Dashboard : Form {
             int pageRole=Convert.ToInt32(a.get_accRole(0));
             if(pageRole==41){
                 s.heading=(a.get_accName(0)??"").Trim();
-                s.picker=s.heading=="Select Server" || s.profiles || s.addHeading;
+                s.picker=s.heading=="Select Server" || s.profiles || s.addHeading || s.link;
                 return;
             }
             if(pageRole==20){
@@ -149,11 +162,19 @@ internal sealed partial class Dashboard : Form {
             s.status=state;
             }
         }
+        if(s.link && d==6 && Convert.ToInt32(a.get_accRole(0))==42){
+            ReadLinkField(a,s);
+            return;
+        }
         if(s.addHeading && d==9){
             ReadImportAction(a,s);
             return;
         }
-        if(s.picker && !s.addHeading && d==7){
+        if(s.link && d==9){
+            ReadLinkControl(a,s);
+            return;
+        }
+        if(s.picker && !s.addHeading && !s.link && d==7){
             ReadPickerRow(a,s);
             return;
         }
@@ -182,7 +203,7 @@ internal sealed partial class Dashboard : Form {
                 if(d==7 && lines.Length>2 && label=="Total Traffic"){s.sent=Clean(lines[1],label);s.received=Clean(lines[2],label);}
             }
         }
-        if(d==8 && !s.addHeading)return;
+        if(d==8 && !s.addHeading && !s.link)return;
         int n=Math.Min(a.accChildCount,90),got;if(n<=0)return;
         object[] children=new object[n];
         if(AccessibleChildren(a,0,n,children,out got)<0)return;
@@ -277,7 +298,7 @@ internal sealed partial class Dashboard : Form {
         settledPage=next.Settled && (next.heading=="Select Server" || next.heading=="Settings" ||
             next.heading=="My Profiles" || (next.adding && CanShowImports(next))) ? next.heading : "";
         if(!classic && next.picker && next.Settled &&
-            (next.adding?CanShowImports(next):next.servers.Count>0) &&
+            (next.adding?CanShowImports(next):next.link?CanShowLink(next):next.servers.Count>0) &&
             !(next.profiles && nativeProfileTools)){
             flags.Hide();
             SetPicker(next);
@@ -404,7 +425,7 @@ internal sealed partial class Dashboard : Form {
                                             if(panel.Visible||panel.flags.Visible||!IsWindowVisible(h)||IsIconic(h))version.Hide();
                                             else version.RefreshName(panel.view);
                                         }catch(COMException){version.Hide();panel.flags.Hide();}catch(ArgumentException){version.Hide();panel.flags.Hide();}
-                                        int delay=panel.picker!=null ? (DateTime.UtcNow<panel.scrollingUntil?12:65) :
+                                        int delay=panel.picker!=null ? (DateTime.UtcNow<panel.scrollingUntil?12:panel.picker.link?32:65) :
                                             panel.destination!="" || panel.returning || panel.settledPage!="" ? 32 :
                                             version.Visible?75:panel.flags.Visible?95:panel.Visible?310:180;
                                         panel.refresh=DateTime.UtcNow.AddMilliseconds(delay);
@@ -567,6 +588,7 @@ internal sealed partial class Dashboard : Form {
         hits.Clear();
         if(picker!=null){
             if(picker.adding)PaintImports(g);
+            else if(picker.link)PaintLink(g);
             else PaintPicker(g);
             return;
         }

@@ -132,9 +132,10 @@ internal sealed partial class Dashboard {
             tips["test"]="Test server latency";
             tips["options"]=next!=null && next.profiles?"More profile actions":"Server list settings";
             tips["tools"]="Show original profile controls until you return home";
+            tips["save"]="Save profile";
         }
         picker=next;
-        if(next!=null && !next.adding)RefreshProfileSummary();
+        if(next!=null && !next.adding && !next.link)RefreshProfileSummary();
     }
     static PickerRow RowFor(Snapshot page,string key){
         int index;
@@ -147,6 +148,10 @@ internal sealed partial class Dashboard {
         if(current.heading!=picker.heading || !current.Settled || current.area!=picker.area)return;
         if(current.adding && key!="back"){
             if(!secondary)ActivateImport(current,key);
+            return;
+        }
+        if(current.link && key!="back"){
+            if(!secondary)ActivateLink(current,key);
             return;
         }
         var pane=current.area;
