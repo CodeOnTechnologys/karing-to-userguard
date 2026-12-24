@@ -52,7 +52,7 @@ internal sealed partial class Dashboard : Form {
         {"settings","Settings"},{"power","Connect or disconnect"},{"server","Select server"},
         {"profiles","My Profiles"},{"add","Add Profile"},{"classic","Show all original controls"},
         {"rule","Route traffic according to your rules"},{"global","Route all traffic through the selected server"},
-        {"modern","Return to modern dashboard"},{"notices","VPN provider and app announcements"},
+        {"modern","Return to modern dashboard"},
         {"info","Read the full subscription announcement"}
     };
     internal sealed class Snapshot {
@@ -324,10 +324,9 @@ internal sealed partial class Dashboard : Form {
         }
         if(key=="classic"||key=="modern"){classic=!classic;hover="";hint.Hide(this);Tick();Refresh();return;}
         var s=ReadDashboard();if(!s.Ready){refresh=DateTime.MinValue;return;}
-        if(key=="settings"||key=="notices"){
-            noticeDeadline=key=="notices"?DateTime.UtcNow.AddSeconds(2):DateTime.MinValue;
+        if(key=="settings"){
             double f=GetDpiForWindow(host.Handle)/96.0;
-            Navigate(key=="notices"?"Notice":"Settings");
+            Navigate("Settings");
             Tap((int)(25*f),(int)(35*f));return;
         }
         if(!s.buttons.ContainsKey(key)){refresh=DateTime.MinValue;return;}
@@ -585,10 +584,6 @@ internal sealed partial class Dashboard : Form {
         g.Restore(state);
         TextAt(g,"UserGuard",63,33,117,19,Ink,true);
         TextAt(g,"VPN",164,34,65,16,Blue,true);
-        hits["notices"]=new RectangleF(220,13,98,42);
-        Box(g,221,15,95,38,12,hover=="notices"?C(0x1d3859):Card,hover=="notices"?Blue:Line);
-        Glyph(g,"\uE7F4",240,34,16,Blue);
-        TextAt(g,"Notices",253,34,61,13,Ink,true);
         hits["settings"]=new RectangleF(324,13,42,42);
         Box(g,326,15,38,38,12,hover=="settings"?C(0x1d3859):Card,Line);
         Glyph(g,"\uE713",345,34,19,Ink);
