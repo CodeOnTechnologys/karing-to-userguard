@@ -43,7 +43,7 @@ You need a Windows x64 PC and a VPN subscription or server profile. The installe
 
 | Control | What it does |
 | --- | --- |
-| **Current server** | Opens the server list. Flags come from country names and codes in server labels, so they may differ from the physical server location. |
+| **Current server** | Opens Select Server. The total counts nodes in enabled profiles and stays visible while you search or scroll. Choose Auto Select or pick a server manually. Click a ping badge to retest latency. Flags are inferred from labels and may differ from the physical location. |
 | **Rule / Global** | Uses your routing rules or sends proxied traffic through the selected server. |
 | **Info** | Shows a supported UserGuard subscription announcement when available. Select the card to read the full message. |
 | **Notices** | Opens the app inbox, including announcements from a linked provider. |

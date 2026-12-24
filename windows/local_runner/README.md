@@ -48,9 +48,11 @@ Uninstall through Windows Settings under Apps. The uninstaller leaves user profi
 
 For an isolated packaging check, use -TestInstall and run the resulting TestSetup.exe with /DIR pointing to an empty temporary directory. This variant has a separate per-user uninstall entry and redirects shortcuts to TestMenu and TestDesktop inside that directory. Run unins000.exe in the test directory afterward.
 
-## Server flags
+## Select Server
 
-The modern dashboard and English Select Server list infer countries locally from server labels, including flag emoji, country names and common codes. Auto Select shows the chosen server country once available. List flags occupy the row number area and allow clicks through. Unknown locations keep the original icon or row number. No location lookup is sent to a network service.
+The modern English dashboard and Select Server page share one overlay. ServerPicker.cs reads the visible Flutter rows, protocol and latency cells through Windows accessibility. Flutter still handles search, scrolling and selection. The launcher rechecks each row before forwarding a click because latency tests can reorder results. Use Classic view from the dashboard for the original list and advanced profile controls.
+
+Flags come from country names, emoji and codes in the server labels. Unknown locations use a globe. No location lookup is sent to a network service.
 
 The launcher embeds windows/launcher/Flags.png. To regenerate it from the bundled dash_flags country SVGs, run node windows/launcher/flags.cjs from the project root with Microsoft Edge installed, then rebuild the launcher and installer.
 

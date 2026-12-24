@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,7 +11,10 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Accessibility;
 
-internal sealed class Dashboard : Form {
+internal sealed partial class Dashboard : Form {
+    delegate void WinEvent(IntPtr hook,uint type,IntPtr window,int obj,int child,uint thread,uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint first,uint last,IntPtr module,WinEvent callback,uint process,uint thread,uint flags);
+    [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent,IntPtr child,string cls,string title);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out int pid);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
@@ -54,6 +57,10 @@ internal sealed class Dashboard : Form {
     };
     internal sealed class Snapshot {
         public bool picker;
+        public readonly List<PickerRow> servers=new List<PickerRow>();
+        public string heading="";
+        public Rectangle body;
+        public bool Settled {get{return !body.IsEmpty && Math.Abs(body.Left-area.Left)<=1 && Math.Abs(body.Right-area.Right)<=1;}}
         public Dictionary<int,string> rows=new Dictionary<int,string>();
         public string status="",duration="—",down="—",up="—",received="—",sent="—",server="";
         public Rectangle area;
@@ -67,7 +74,11 @@ internal sealed class Dashboard : Form {
     float scale,ox,oy;
     bool classic;
     IntPtr view;
-    DateTime resume,refresh;
+    DateTime refresh,transitionLimit,lastHome;
+    string destination="",settledPage="";
+    bool returning;
+    readonly WinEvent pageEvent;
+    IntPtr eventHook;
     DateTime noticeDeadline;
     DateTime configTime;
     bool global;
@@ -79,14 +90,36 @@ internal sealed class Dashboard : Form {
         DoubleBuffered=true; BackColor=Color.FromArgb(8,16,34);
         AccessibleName="UserGuard VPN dashboard";
         using(var stream=File.OpenRead(path))using(var img=Image.FromStream(stream))logo=new Bitmap(img,128,128);
+        int pid;
+        GetWindowThreadProcessId(window,out pid);
+        // Flutter can report accessibility changes with a null HWND. The hook
+        // is limited to this runner process. Never call MSAA inside the callback.
+        pageEvent=delegate(IntPtr hook,uint type,IntPtr source,int obj,int child,uint thread,uint time){
+            if(source==IntPtr.Zero || source==view || source==host.Handle)refresh=DateTime.MinValue;
+        };
+        if(pid>0)eventHook=SetWinEventHook(0x800B,0x800C,IntPtr.Zero,pageEvent,(uint)pid,0,0);
     }
     protected override bool ShowWithoutActivation {get{return true;}}
     protected override CreateParams CreateParams {get{var cp=base.CreateParams;cp.ExStyle|=0x08000000|0x80;return cp;}}
     protected override void WndProc(ref Message m){
+        if(m.Msg==0x20A && picker!=null){
+            pressed="";
+            downRow=null;
+            scrollingUntil=DateTime.UtcNow.AddMilliseconds(300);
+            PostMessage(view,m.Msg,m.WParam,m.LParam);
+            refresh=DateTime.MinValue;
+            return;
+        }
         if(m.Msg==0x21){m.Result=new IntPtr(3);return;}
         base.WndProc(ref m);
     }
-    protected override void Dispose(bool disposing){if(disposing){flags.Dispose();hint.Dispose();if(logo!=null)logo.Dispose();}base.Dispose(disposing);}
+    protected override void Dispose(bool disposing){
+        if(disposing){
+            if(eventHook!=IntPtr.Zero){UnhookWinEvent(eventHook);eventHook=IntPtr.Zero;}
+            flags.Dispose();hint.Dispose();if(logo!=null)logo.Dispose();
+        }
+        base.Dispose(disposing);
+    }
     static Rectangle Rect(IAccessible a){int x,y,w,h;a.accLocation(out x,out y,out w,out h,0);return new Rectangle(x,y,w,h);}
     static string Clean(string text,string label){
         var suffix=". "+label;
@@ -97,7 +130,15 @@ internal sealed class Dashboard : Form {
         if(a==null || d>8)return;
         if(d==5){
             int pageRole=Convert.ToInt32(a.get_accRole(0));
-            if(pageRole==41 && a.get_accName(0)=="Select Server"){s.picker=true;return;}
+            if(pageRole==41){
+                s.heading=(a.get_accName(0)??"").Trim();
+                s.picker=s.heading=="Select Server";
+                return;
+            }
+            if(pageRole==20){
+                var body=Rect(a);
+                if(body.Height>s.area.Height/2)s.body=body;
+            }
             if(pageRole!=43 && !(s.picker && pageRole==20))return;
             if(!s.picker){
             string state=(a.get_accName(0)??"").Split('.')[0].Trim();
@@ -106,17 +147,7 @@ internal sealed class Dashboard : Form {
             }
         }
         if(s.picker && d==7){
-            var row=Rect(a);
-            if(row.Bottom<=s.area.Top || row.Top>=s.area.Bottom || Convert.ToInt32(a.get_accRole(0))!=20)return;
-            string name=a.get_accName(0)??"";
-            if(name.Length==0 || a.accChildCount<1)return;
-            object[] first=new object[1];int count;
-            if(AccessibleChildren(a,0,1,first,out count)<0 || count==0 || !(first[0] is IAccessible))return;
-            // The protocol column follows the row even when the text itself is clipped.
-            var cell=Rect((IAccessible)first[0]);
-            int cy=cell.Top+cell.Height/2-s.area.Top;
-            if(cell.Left>s.area.Left+s.area.Width/2 && cell.Height>=row.Height*0.8 && cy>cell.Height*1.3 && cy<s.area.Height-cell.Height/3)
-                s.rows[cy]=name;
+            ReadPickerRow(a,s);
             return;
         }
         if(!s.picker && d>=6){
@@ -199,10 +230,50 @@ internal sealed class Dashboard : Form {
     }
     void Tick(){
         var h=host.Handle;
-        if(!IsWindowVisible(h)||IsIconic(h)||DateTime.UtcNow<resume){flags.Hide();Hide();return;}
+        if(!IsWindowVisible(h)||IsIconic(h)){flags.Hide();Hide();return;}
         view=FindWindowEx(h,IntPtr.Zero,"FLUTTERVIEW",null);
-        if(DateTime.UtcNow<noticeDeadline && view!=IntPtr.Zero){OpenNotices();return;}
         var next=ReadDashboard();
+        var now=DateTime.UtcNow;
+        if(destination!=""){
+            // Keep the rendered home in front until the incoming page fills
+            // the view. An incomplete accessibility tree is not a new page.
+            if(now<transitionLimit){
+                if(now<noticeDeadline){
+                    if(next.heading=="Settings" && next.Settled)OpenNotices();
+                    return;
+                }
+                if(next.heading!=destination || !next.Settled)return;
+            }
+            destination="";
+        }
+        if(!classic && !next.Ready && data.Ready){
+            // On Back the outgoing page moves right before the home controls
+            // reappear in MSAA. Reuse the last painted dashboard during that gap.
+            if(!returning && settledPage!="" && (next.heading==settledPage || next.heading=="") &&
+                next.body.Left>next.area.Left+2 && Math.Abs(next.body.Right-next.area.Right)<=1){
+                returning=true;
+                SetPicker(null);
+                transitionLimit=now.AddSeconds(1);
+                flags.Hide();
+                Bounds=next.area;
+                if(!Visible)Show(host);
+                Refresh();
+            }
+            if(returning && now<transitionLimit)return;
+            if(next.heading=="" && Visible && (now-lastHome).TotalMilliseconds<350)return;
+        }
+        returning=false;
+        settledPage=next.Settled && (next.heading=="Select Server" || next.heading=="Settings" ||
+            next.heading=="Add Profile" || next.heading=="My Profiles") ? next.heading : "";
+        if(!classic && next.picker && next.Settled && next.servers.Count>0){
+            flags.Hide();
+            SetPicker(next);
+            if(Bounds!=next.area)Bounds=next.area;
+            if(!Visible)Show(host);
+            Invalidate();
+            return;
+        }
+        SetPicker(null);
         if(next.picker && next.rows.Count>0){
             Hide();
             float dpi=GetDpiForWindow(h)/96f;
@@ -213,6 +284,7 @@ internal sealed class Dashboard : Form {
         }
         flags.Hide();
         if(!next.Ready || next.area.Width<240 || next.area.Height<340){Hide();return;}
+        lastHome=now;
         data=next;
         info.Refresh();
         if(pressed=="")announcement=info.Message;
@@ -222,37 +294,49 @@ internal sealed class Dashboard : Form {
             target=new Rectangle(target.Right-(int)(110*f),target.Top+(int)(17*f),(int)(98*f),(int)(36*f));
         }
         if(Bounds!=target)Bounds=target;
-        if(!Visible)Show(host);
-        Invalidate();
+        if(!Visible){Show(host);Refresh();}
+        else Invalidate();
     }
     void Tap(int x,int y){
         IntPtr pos=new IntPtr(x|(y<<16));
         PostMessage(view,0x200,IntPtr.Zero,pos);PostMessage(view,0x201,new IntPtr(1),pos);PostMessage(view,0x202,IntPtr.Zero,pos);
     }
     void Activate(string key){
+        if(destination!="" || returning)return;
+        if(picker!=null){ActivatePicker(key,false);return;}
         if(key=="info"){
             MessageBox.Show(this,announcement,"UserGuard VPN  ·  Subscription info",MessageBoxButtons.OK,MessageBoxIcon.Information);
             return;
         }
-        if(key=="classic"||key=="modern"){classic=!classic;hover="";hint.Hide(this);Hide();refresh=DateTime.MinValue;return;}
-        var s=ReadDashboard();if(!s.Ready){Hide();return;}
+        if(key=="classic"||key=="modern"){classic=!classic;hover="";hint.Hide(this);Tick();Refresh();return;}
+        var s=ReadDashboard();if(!s.Ready){refresh=DateTime.MinValue;return;}
         if(key=="settings"||key=="notices"){
             noticeDeadline=key=="notices"?DateTime.UtcNow.AddSeconds(2):DateTime.MinValue;
             double f=GetDpiForWindow(host.Handle)/96.0;
-            Hide();resume=DateTime.UtcNow.AddMilliseconds(700);Tap((int)(25*f),(int)(35*f));return;
+            Navigate(key=="notices"?"Notice":"Settings");
+            Tap((int)(25*f),(int)(35*f));return;
         }
-        if(!s.buttons.ContainsKey(key)){classic=true;Hide();return;}
+        if(!s.buttons.ContainsKey(key)){refresh=DateTime.MinValue;return;}
         if(key=="power" && (s.status!=data.status || (s.status!="Connected" && s.status!="Disconnected")))return;
         if(key=="rule"||key=="global"){
             if((key=="global")==s.global)return;
-        }else if(key!="power"){Hide();resume=DateTime.UtcNow.AddMilliseconds(650);}
+        }
         if(key=="power"||key=="add"||key=="profiles"){
+            if(key!="power")Navigate(key=="add"?"Add Profile":"My Profiles");
             s.controls[key].accDoDefaultAction(0);
         }else{
             Rectangle r=s.buttons[key];
-            if(!s.area.Contains(r)||r.Height<12){classic=true;Hide();return;}
+            if(!s.area.Contains(r)||r.Height<12){refresh=DateTime.MinValue;return;}
+            if(key=="server")Navigate("Select Server");
             Tap(r.Left-s.area.Left+r.Width/2,r.Top-s.area.Top+r.Height/2);
         }
+        refresh=DateTime.MinValue;
+    }
+    void Navigate(string title){
+        destination=title;
+        transitionLimit=DateTime.UtcNow.AddMilliseconds(title=="Notice"?3000:1400);
+        hover="";
+        hint.Hide(this);
         refresh=DateTime.MinValue;
     }
     string Hit(Point p){
@@ -263,14 +347,18 @@ internal sealed class Dashboard : Form {
     protected override void OnMouseMove(MouseEventArgs e){
         string id=Hit(e.Location);if(hover==id)return;
         hover=id;Cursor=id==""?Cursors.Default:Cursors.Hand;
-        hint.SetToolTip(this,id==""?null:tips[id]);Invalidate();
+        string tip;hint.SetToolTip(this,tips.TryGetValue(id,out tip)?tip:null);Invalidate();
     }
     protected override void OnMouseLeave(EventArgs e){hover="";pressed="";Invalidate();}
-    protected override void OnMouseDown(MouseEventArgs e){if(e.Button==MouseButtons.Left){pressed=Hit(e.Location);Invalidate();}}
+    protected override void OnMouseDown(MouseEventArgs e){if(e.Button==MouseButtons.Left){pressed=Hit(e.Location);downRow=RowFor(picker,pressed);Invalidate();}}
     protected override void OnMouseUp(MouseEventArgs e){
+        if(e.Button==MouseButtons.Right && picker!=null){
+            try{ActivatePicker(Hit(e.Location),true);}catch(COMException){refresh=DateTime.MinValue;}
+            return;
+        }
         string id=pressed;pressed="";Invalidate();
         if(id!=""&&id==Hit(e.Location)){
-            try{Activate(id);}catch(COMException){classic=true;Hide();}
+            try{Activate(id);}catch(COMException){refresh=DateTime.MinValue;}
         }
     }
     public static void Start(string app){
@@ -302,10 +390,13 @@ internal sealed class Dashboard : Form {
                                             panel.Tick();
                                             if(panel.Visible||panel.flags.Visible||!IsWindowVisible(h)||IsIconic(h))version.Hide();
                                             else version.RefreshName(panel.view);
-                                        }catch(COMException){version.Hide();panel.flags.Hide();panel.Hide();}catch(ArgumentException){version.Hide();panel.flags.Hide();panel.Hide();}
-                                        panel.refresh=DateTime.UtcNow.AddMilliseconds(version.Visible?75:panel.flags.Visible?95:panel.Visible?310:450);
+                                        }catch(COMException){version.Hide();panel.flags.Hide();}catch(ArgumentException){version.Hide();panel.flags.Hide();}
+                                        int delay=panel.picker!=null ? (DateTime.UtcNow<panel.scrollingUntil?12:65) :
+                                            panel.destination!="" || panel.returning || panel.settledPage!="" ? 32 :
+                                            version.Visible?75:panel.flags.Visible?95:panel.Visible?310:180;
+                                        panel.refresh=DateTime.UtcNow.AddMilliseconds(delay);
                                     }
-                                    Thread.Sleep(panel.Visible||panel.flags.Visible?15:80);
+                                    Thread.Sleep(IsIconic(h)||!IsWindowVisible(h)?80:12);
                                 }
                             }
                         }
@@ -452,7 +543,9 @@ internal sealed class Dashboard : Form {
     protected override void OnPaint(PaintEventArgs e){
         var g=e.Graphics;g.Clear(BackColor);
         g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
-        hits.Clear();scale=Math.Min(Width/(classic?98f:384),Height/(classic?36f:660));
+        hits.Clear();
+        if(picker!=null){PaintPicker(g);return;}
+        scale=Math.Min(Width/(classic?98f:384),Height/(classic?36f:660));
         ox=(Width-scale*(classic?98:384))/2;oy=(Height-scale*(classic?36:660))/2;
         g.TranslateTransform(ox,oy);g.ScaleTransform(scale,scale);
         if(classic){
