@@ -12,6 +12,7 @@ internal sealed partial class Dashboard {
         public Rectangle bounds, protocol, latency;
         public string name, type="", ping="", query="";
         public bool search, focused, server;
+        public ProfileCard profile;
         public string Title {
             get {return Regex.Replace(name,@"^\d+\s*\n","").Split('\n')[0].Trim();}
         }
@@ -66,10 +67,13 @@ internal sealed partial class Dashboard {
         if(row.search){
             row.query=node.get_accValue(0)??"";
             row.focused=(Convert.ToInt32(node.get_accState(0)) & 4)!=0;
-        }else if(row.name=="")return;
+        }else if(page.profiles && role==20){
+            row.profile=ReadProfileCard(node,row);
+        }
+        if(!row.search && row.profile==null && row.name=="")return;
         // Numbered rows expose the protocol and latency as separate cells.
         // Headers and Direct/Block use different semantics and have no index.
-        row.server=Regex.IsMatch(row.name,@"^\d+\s*\n");
+        row.server=row.profile==null && Regex.IsMatch(row.name,@"^\d+\s*\n");
         if(row.server){
             int count=Math.Min(4,node.accChildCount),got;
             object[] cells=new object[count];
@@ -92,13 +96,14 @@ internal sealed partial class Dashboard {
     }
 
     void SetPicker(Snapshot next){
-        if((next==null)!=(picker==null)){
+        if((next==null)!=(picker==null) || (next!=null && next.heading!=picker.heading)){
             hint.Hide(this);pressed=hover="";downRow=null;hits.Clear();
-            AccessibleName=next==null?"UserGuard VPN dashboard":"UserGuard VPN - Select Server";
+            AccessibleName=next==null?"UserGuard VPN dashboard":"UserGuard VPN - "+next.heading;
             tips["back"]="Back";
             tips["groups"]="Expand or collapse all groups";
             tips["test"]="Test server latency";
-            tips["options"]="Server list settings";
+            tips["options"]=next!=null && next.profiles?"More profile actions":"Server list settings";
+            tips["tools"]="Show original profile controls until you return home";
         }
         picker=next;
         if(next!=null)RefreshNodeCount();
@@ -111,7 +116,7 @@ internal sealed partial class Dashboard {
     }
     void ActivatePicker(string key,bool secondary){
         var current=ReadDashboard();
-        if(!current.picker || !current.Settled || current.area!=picker.area)return;
+        if(current.heading!=picker.heading || !current.Settled || current.area!=picker.area)return;
         var pane=current.area;
         float dpi=GetDpiForWindow(host.Handle)/96f;
         int y=(int)(35*dpi),x;
@@ -123,6 +128,9 @@ internal sealed partial class Dashboard {
                 case "groups":x=(int)(65*dpi);break;
                 case "test":x=pane.Width-(int)(75*dpi);break;
                 case "options":x=pane.Width-(int)(25*dpi);break;
+                case "tools":
+                    if(current.profiles)ShowProfileTools();
+                    return;
                 default:return;
             }
         }else{
@@ -132,6 +140,10 @@ internal sealed partial class Dashboard {
             if(shown==null || shown.name!=row.name || shown.search!=row.search ||
                shown.type!=row.type || (key[0]=='c' && shown.query!=row.query) ||
                Math.Abs(shown.bounds.Top-row.bounds.Top)>2)return;
+            if(shown.profile!=null || row.profile!=null){
+                if(!secondary)ActivateProfile(current,row,shown,key[0]);
+                return;
+            }
             var box=Rectangle.Intersect(row.bounds,current.body);
             if(box.Height<8)return;
             y=box.Top+box.Height/2-pane.Top;
@@ -174,13 +186,14 @@ internal sealed partial class Dashboard {
         Glow(g,width*.25f,0,width*.65f,Color.FromArgb(58,C(0x125297)));
         PickerTool(g,"back","\uE72B",30,mid);
         string summary=nodeSummary;
-        TextAt(g,"Select Server",56,mid-(summary==""?0:8),width-192,18,Ink,true);
+        TextAt(g,picker.heading,56,mid-(summary==""?0:8),width-192,18,Ink,true);
         if(summary!="")TextAt(g,summary,56,mid+12,width-192,12,Mint,true);
         PickerTool(g,"groups","\uE8CB",width-110,mid);
         PickerTool(g,"test","\uE945",width-70,mid);
-        PickerTool(g,"options","\uE713",width-30,mid);
+        PickerTool(g,"options",picker.profiles?"\uE712":"\uE713",width-30,mid);
         LineAt(g,Line,1,14,top-1,width-14,top-1);
         g.SetClip(new RectangleF(0,top,width,Height/scale-top));
+        if(picker.profiles && PaintProfileOverview(g,width,top))return;
         for(int i=0;i<picker.servers.Count;i++){
             var row=picker.servers[i];
             float y=(row.bounds.Top-picker.area.Top)/scale;
@@ -190,7 +203,8 @@ internal sealed partial class Dashboard {
             float height=end-y,cy=y+height/2;
             var state=g.Save();
             g.SetClip(new RectangleF(0,y,width,height),CombineMode.Intersect);
-            DrawPickerRow(g,row,i,width,cy,Math.Min(56,Math.Max(42,height-5)));
+            if(row.profile!=null)DrawProfileCard(g,row,i,width,y+2,height-4,false);
+            else DrawPickerRow(g,row,i,width,cy,Math.Min(56,Math.Max(42,height-5)));
             g.Restore(state);
         }
     }

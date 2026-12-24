@@ -57,6 +57,7 @@ internal sealed partial class Dashboard : Form {
     };
     internal sealed class Snapshot {
         public bool picker;
+        public bool profiles {get{return heading=="My Profiles";}}
         public readonly List<PickerRow> servers=new List<PickerRow>();
         public string heading="";
         public Rectangle body;
@@ -132,7 +133,7 @@ internal sealed partial class Dashboard : Form {
             int pageRole=Convert.ToInt32(a.get_accRole(0));
             if(pageRole==41){
                 s.heading=(a.get_accName(0)??"").Trim();
-                s.picker=s.heading=="Select Server";
+                s.picker=s.heading=="Select Server" || s.profiles;
                 return;
             }
             if(pageRole==20){
@@ -263,9 +264,11 @@ internal sealed partial class Dashboard : Form {
             if(next.heading=="" && Visible && (now-lastHome).TotalMilliseconds<350)return;
         }
         returning=false;
+        if(next.Ready)nativeProfileTools=false;
         settledPage=next.Settled && (next.heading=="Select Server" || next.heading=="Settings" ||
             next.heading=="Add Profile" || next.heading=="My Profiles") ? next.heading : "";
-        if(!classic && next.picker && next.Settled && next.servers.Count>0){
+        if(!classic && next.picker && next.Settled && next.servers.Count>0 &&
+            !(next.profiles && nativeProfileTools)){
             flags.Hide();
             SetPicker(next);
             if(Bounds!=next.area)Bounds=next.area;

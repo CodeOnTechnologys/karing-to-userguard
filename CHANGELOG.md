@@ -2,6 +2,8 @@
 
 ## 0.0.02 · 2026-12-24
 
+- Added modern My Profiles cards with enabled status, node counts, expandable server lists and subscription details when available.
+
 - Kept the modern dashboard visible during page transitions and added a matching dark Select Server page with search, flags, protocol labels and live latency badges.
 
 - Updated the Windows x64 payload from Karing 1.2.28+3100 to 1.2.29+3211. The [upstream release](https://github.com/KaringX/karing/releases/tag/v1.2.29.3211) includes dark-mode autocomplete and Persian translation changes.
