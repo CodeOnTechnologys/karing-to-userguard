@@ -289,6 +289,7 @@ internal sealed partial class Dashboard : Form {
         if(!next.Ready || next.area.Width<240 || next.area.Height<340){Hide();return;}
         lastHome=now;
         data=next;
+        RefreshProfileSummary();
         info.Refresh();
         if(pressed=="")announcement=info.Message;
         var target=data.area;
@@ -541,7 +542,15 @@ internal sealed partial class Dashboard : Form {
     void ActionCard(Graphics g,string key,float x,string icon,string text){
         hits[key]=new RectangleF(x,540,168,54);
         Box(g,x,540,168,54,14,hover==key?C(0x1b3354):Card,hover==key?Blue:Line);
-        Glyph(g,icon,x+26,567,17,Blue);TextAt(g,text,x+42,567,121,13,Ink,true);
+        Glyph(g,icon,x+26,567,17,Blue);
+        var summary=profileSummary;
+        if(key=="profiles" && summary.server==data.server && summary.expiry.HasValue){
+            var date=summary.expiry.Value;
+            int days=(date-DateTime.Today).Days;
+            string label=(days<0?"Expired ":"Expires ")+date.ToString("d MMM yyyy",System.Globalization.CultureInfo.InvariantCulture);
+            TextAt(g,text,x+42,557,121,13,Ink,true);
+            TextAt(g,label,x+42,577,121,11.5f,days<0?C(0xff899b):days<=7?C(0xffcb67):Mint,true);
+        }else TextAt(g,text,x+42,567,121,13,Ink,true);
     }
     protected override void OnPaint(PaintEventArgs e){
         var g=e.Graphics;g.Clear(BackColor);

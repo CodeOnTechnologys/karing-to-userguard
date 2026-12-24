@@ -44,7 +44,7 @@ You need a Windows x64 PC and a VPN subscription or server profile. The installe
 | Control | What it does |
 | --- | --- |
 | **Current server** | Opens Select Server. The total counts nodes in enabled profiles and stays visible while you search or scroll. Choose Auto Select or pick a server manually. Click a ping badge to retest latency. Flags are inferred from labels and may differ from the physical location. |
-| **My profiles** | Review the node count and enabled status for each profile. Choose **Show nodes** to expand a profile, or use **Classic tools** for advanced actions such as editing and sharing. The three-dot menu includes **Add Profile**. |
+| **My profiles** | The home card shows the saved expiry date for the selected server’s profile, or the only enabled profile with nodes. If the date is unavailable or the match is ambiguous, the card omits it. Open the card to review profiles, choose **Show nodes**, or access **Classic tools** for editing and sharing. |
 | **Rule / Global** | Uses your routing rules or sends proxied traffic through the selected server. |
 | **Info** | Shows a supported UserGuard subscription announcement when available. Select the card to read the full message. |
 | **Notices** | Opens the app inbox, including announcements from a linked provider. |

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -25,33 +26,60 @@ internal sealed partial class Dashboard {
     // Match ServerConfig.getServersCount(false). Flutter only exposes visible
     // rows, and the same node can appear again under Recent or Recommended.
     sealed class ProfileList { public NodeGroup[] items {get;set;} }
+    sealed class Traffic { public string expire {get;set;} }
+    sealed class Node { public string tag {get;set;} }
     sealed class NodeGroup {
         public bool enable {get;set;}
-        public object[] servers {get;set;}
+        public Node[] servers {get;set;}
+        public Traffic traffic {get;set;}
     }
-    internal static int CountNodes(string json){
+    internal sealed class ProfileSummary {
+        public string nodes, server;
+        public DateTime? expiry;
+    }
+    internal static ProfileSummary ReadSummary(string json,string server){
         var profiles=new JavaScriptSerializer{MaxJsonLength=Int32.MaxValue}.Deserialize<ProfileList>(json);
         if(profiles==null || profiles.items==null)throw new InvalidDataException();
-        int total=0;
-        foreach(var group in profiles.items)
-            if(group!=null && group.enable && group.servers!=null)total+=group.servers.Length;
-        return total;
+        int total=0,groups=0,matches=0;
+        NodeGroup only=null,matched=null;
+        foreach(var group in profiles.items){
+            if(group==null || !group.enable || group.servers==null || group.servers.Length==0)continue;
+            total+=group.servers.Length;
+            groups++;
+            only=group;
+            foreach(var node in group.servers){
+                if(node==null || String.IsNullOrEmpty(node.tag))continue;
+                if(server==node.tag || (server.StartsWith("Auto Select[",StringComparison.Ordinal) &&
+                   server.EndsWith("["+node.tag+"]",StringComparison.Ordinal))){
+                    matched=group;
+                    matches++;
+                    break;
+                }
+            }
+        }
+        var result=new ProfileSummary{server=server,nodes=total.ToString("N0")+(total==1?" node total":" nodes total")};
+        var selected=groups==1?only:matches==1?matched:null;
+        DateTime date;
+        if(selected!=null && selected.traffic!=null &&
+           DateTime.TryParseExact(selected.traffic.expire,"yyyy-MM-dd",CultureInfo.InvariantCulture,
+                                  DateTimeStyles.None,out date))result.expiry=date;
+        return result;
     }
     DateTime nextCountCheck,profileWrite;
     int counting;
-    volatile string nodeSummary="";
-    void RefreshNodeCount(){
+    volatile ProfileSummary profileSummary=new ProfileSummary{nodes=""};
+    void RefreshProfileSummary(){
         if(DateTime.UtcNow<nextCountCheck || Interlocked.CompareExchange(ref counting,1,0)!=0)return;
         nextCountCheck=DateTime.UtcNow.AddSeconds(1);
+        string server=data.server;
         ThreadPool.QueueUserWorkItem(delegate {
             try{
                 string path=Path.Combine(Path.GetDirectoryName(settings),"karing_subscribe.json");
                 var stamp=File.GetLastWriteTimeUtc(path);
-                if(stamp==profileWrite)return;
-                int total=CountNodes(File.ReadAllText(path));
-                nodeSummary=total.ToString("N0")+(total==1?" node total":" nodes total");
+                if(stamp==profileWrite && server==profileSummary.server)return;
+                profileSummary=ReadSummary(File.ReadAllText(path),server);
                 profileWrite=stamp;
-            }catch(FileNotFoundException){nodeSummary="0 nodes total";profileWrite=DateTime.MinValue;}
+            }catch(FileNotFoundException){profileSummary=new ProfileSummary{nodes="0 nodes total"};profileWrite=DateTime.MinValue;}
              catch(IOException){}catch(UnauthorizedAccessException){}
              catch(ArgumentException){}catch(InvalidOperationException){}catch(InvalidDataException){}
             finally{Interlocked.Exchange(ref counting,0);}
@@ -106,7 +134,7 @@ internal sealed partial class Dashboard {
             tips["tools"]="Show original profile controls until you return home";
         }
         picker=next;
-        if(next!=null)RefreshNodeCount();
+        if(next!=null)RefreshProfileSummary();
     }
     static PickerRow RowFor(Snapshot page,string key){
         int index;
@@ -185,7 +213,7 @@ internal sealed partial class Dashboard {
         float mid=top/2;
         Glow(g,width*.25f,0,width*.65f,Color.FromArgb(58,C(0x125297)));
         PickerTool(g,"back","\uE72B",30,mid);
-        string summary=nodeSummary;
+        string summary=profileSummary.nodes;
         TextAt(g,picker.heading,56,mid-(summary==""?0:8),width-192,18,Ink,true);
         if(summary!="")TextAt(g,summary,56,mid+12,width-192,12,Mint,true);
         PickerTool(g,"groups","\uE8CB",width-110,mid);
