@@ -134,7 +134,7 @@ internal sealed partial class Dashboard {
             tips["tools"]="Show original profile controls until you return home";
         }
         picker=next;
-        if(next!=null)RefreshProfileSummary();
+        if(next!=null && !next.adding)RefreshProfileSummary();
     }
     static PickerRow RowFor(Snapshot page,string key){
         int index;
@@ -145,6 +145,10 @@ internal sealed partial class Dashboard {
     void ActivatePicker(string key,bool secondary){
         var current=ReadDashboard();
         if(current.heading!=picker.heading || !current.Settled || current.area!=picker.area)return;
+        if(current.adding && key!="back"){
+            if(!secondary)ActivateImport(current,key);
+            return;
+        }
         var pane=current.area;
         float dpi=GetDpiForWindow(host.Handle)/96f;
         int y=(int)(35*dpi),x;

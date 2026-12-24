@@ -58,6 +58,8 @@ internal sealed partial class Dashboard : Form {
     internal sealed class Snapshot {
         public bool picker;
         public bool profiles {get{return heading=="My Profiles";}}
+        public bool addHeading {get{return heading=="Add Profile";}}
+        public bool adding {get{return IsImportPage(this);}}
         public readonly List<PickerRow> servers=new List<PickerRow>();
         public string heading="";
         public Rectangle body;
@@ -80,7 +82,7 @@ internal sealed partial class Dashboard : Form {
     bool returning;
     readonly WinEvent pageEvent;
     IntPtr eventHook;
-    DateTime noticeDeadline;
+    DateTime noticeDeadline,leavingImportUntil;
     DateTime configTime;
     bool global;
     readonly string settings=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),@"UserGuard\UserGuard VPN\karing_setting.json");
@@ -128,12 +130,12 @@ internal sealed partial class Dashboard : Form {
         return text.Trim().TrimStart('↑','↓').Trim();
     }
     static void Read(IAccessible a,int d,Snapshot s){
-        if(a==null || d>8)return;
+        if(a==null || d>9)return;
         if(d==5){
             int pageRole=Convert.ToInt32(a.get_accRole(0));
             if(pageRole==41){
                 s.heading=(a.get_accName(0)??"").Trim();
-                s.picker=s.heading=="Select Server" || s.profiles;
+                s.picker=s.heading=="Select Server" || s.profiles || s.addHeading;
                 return;
             }
             if(pageRole==20){
@@ -147,7 +149,11 @@ internal sealed partial class Dashboard : Form {
             s.status=state;
             }
         }
-        if(s.picker && d==7){
+        if(s.addHeading && d==9){
+            ReadImportAction(a,s);
+            return;
+        }
+        if(s.picker && !s.addHeading && d==7){
             ReadPickerRow(a,s);
             return;
         }
@@ -176,7 +182,7 @@ internal sealed partial class Dashboard : Form {
                 if(d==7 && lines.Length>2 && label=="Total Traffic"){s.sent=Clean(lines[1],label);s.received=Clean(lines[2],label);}
             }
         }
-        if(d==8)return;
+        if(d==8 && !s.addHeading)return;
         int n=Math.Min(a.accChildCount,90),got;if(n<=0)return;
         object[] children=new object[n];
         if(AccessibleChildren(a,0,n,children,out got)<0)return;
@@ -250,7 +256,10 @@ internal sealed partial class Dashboard : Form {
         if(!classic && !next.Ready && data.Ready){
             // On Back the outgoing page moves right before the home controls
             // reappear in MSAA. Reuse the last painted dashboard during that gap.
-            if(!returning && settledPage!="" && (next.heading==settledPage || next.heading=="") &&
+            // Import Profile File is also titled Add Profile: it is not the
+            // options page, so never treat entering it as a Back transition.
+            bool leavingOptions=next.addHeading && (now<leavingImportUntil || !next.adding);
+            if(!returning && settledPage!="" && !leavingOptions && (next.heading==settledPage || next.heading=="") &&
                 next.body.Left>next.area.Left+2 && Math.Abs(next.body.Right-next.area.Right)<=1){
                 returning=true;
                 SetPicker(null);
@@ -266,8 +275,9 @@ internal sealed partial class Dashboard : Form {
         returning=false;
         if(next.Ready)nativeProfileTools=false;
         settledPage=next.Settled && (next.heading=="Select Server" || next.heading=="Settings" ||
-            next.heading=="Add Profile" || next.heading=="My Profiles") ? next.heading : "";
-        if(!classic && next.picker && next.Settled && next.servers.Count>0 &&
+            next.heading=="My Profiles" || (next.adding && CanShowImports(next))) ? next.heading : "";
+        if(!classic && next.picker && next.Settled &&
+            (next.adding?CanShowImports(next):next.servers.Count>0) &&
             !(next.profiles && nativeProfileTools)){
             flags.Hide();
             SetPicker(next);
@@ -556,7 +566,11 @@ internal sealed partial class Dashboard : Form {
         var g=e.Graphics;g.Clear(BackColor);
         g.SmoothingMode=SmoothingMode.AntiAlias;g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
         hits.Clear();
-        if(picker!=null){PaintPicker(g);return;}
+        if(picker!=null){
+            if(picker.adding)PaintImports(g);
+            else PaintPicker(g);
+            return;
+        }
         scale=Math.Min(Width/(classic?98f:384),Height/(classic?36f:660));
         ox=(Width-scale*(classic?98:384))/2;oy=(Height-scale*(classic?36:660))/2;
         g.TranslateTransform(ox,oy);g.ScaleTransform(scale,scale);
