@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:build_info/build_info.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:karing/app/modules/auto_update_manager.dart';
 import 'package:karing/app/modules/biz.dart';
 import 'package:karing/app/modules/remote_config_manager.dart';
 import 'package:karing/app/modules/setting_manager.dart';
@@ -186,7 +185,7 @@ class _AboutScreenState extends LasyRenderingState<AboutScreen> {
         GroupItemOptions(
           textOptions: GroupItemTextOptions(
             name: tcontext.meta.version,
-            text: Platform.isWindows ? '0.0.01' : AppUtils.getBuildinVersion(),
+            text: Platform.isWindows ? '0.0.02' : AppUtils.getBuildinVersion(),
           ),
         ),
         GroupItemOptions(
@@ -200,40 +199,6 @@ class _AboutScreenState extends LasyRenderingState<AboutScreen> {
             textOptions: GroupItemTextOptions(
               name: tcontext.AboutScreen.installTime,
               text: installDate,
-            ),
-          ),
-        ],
-        GroupItemOptions(
-          switchOptions: GroupItemSwitchOptions(
-            name: tcontext.AboutScreen.checkByProxy,
-            switchValue: SettingManager.getConfig().checkByProxy,
-            onSwitch: (bool value) async {
-              SettingManager.getConfig().checkByProxy = value;
-              SettingManager.save();
-              setState(() {});
-            },
-          ),
-        ),
-        if (AutoUpdateManager.isSupport()) ...[
-          GroupItemOptions(
-            pushOptions: GroupItemPushOptions(
-              name: tcontext.AboutScreen.versionChannel,
-              text: SettingManager.getConfig().autoUpdateChannel,
-              onPush: () async {
-                onTapAutoUpdateChannel();
-              },
-            ),
-          ),
-
-          GroupItemOptions(
-            switchOptions: GroupItemSwitchOptions(
-              name: tcontext.AboutScreen.autoDownloadPkg,
-              switchValue: SettingManager.getConfig().autoDownloadUpdatePkg,
-              onSwitch: (bool value) async {
-                SettingManager.getConfig().autoDownloadUpdatePkg = value;
-                SettingManager.save();
-                setState(() {});
-              },
             ),
           ),
         ],
@@ -491,50 +456,6 @@ class _AboutScreenState extends LasyRenderingState<AboutScreen> {
         settings: GroupScreen.routeSettings("devOptions"),
         builder: (context) => GroupScreen(
           title: tcontext.AboutScreen.devOptions,
-          getOptions: getOptions,
-        ),
-      ),
-    );
-    setState(() {});
-  }
-
-  void onTapAutoUpdateChannel() async {
-    final tcontext = Translations.of(context);
-
-    Future<List<GroupItem>> getOptions(
-      BuildContext context,
-      SetStateCallback? setstate,
-    ) async {
-      List<GroupItemOptions> options = [];
-
-      for (var channel in AutoUpdateManager.updateChannels()) {
-        options.add(
-          GroupItemOptions(
-            textOptions: GroupItemTextOptions(
-              name: channel,
-              text: "",
-              onPush: () async {
-                if (SettingManager.getConfig().autoUpdateChannel == channel) {
-                  return;
-                }
-                SettingManager.getConfig().autoUpdateChannel = channel;
-
-                AutoUpdateManager.updateChannelChanged();
-                Navigator.pop(context);
-              },
-            ),
-          ),
-        );
-      }
-      return [GroupItem(options: options)];
-    }
-
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        settings: GroupScreen.routeSettings("versionChannel"),
-        builder: (context) => GroupScreen(
-          title: tcontext.AboutScreen.versionChannel,
           getOptions: getOptions,
         ),
       ),

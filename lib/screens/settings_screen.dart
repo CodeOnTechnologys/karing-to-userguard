@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:karing/app/local_services/vpn_service.dart';
-import 'package:karing/app/modules/auto_update_manager.dart';
 import 'package:karing/app/modules/biz.dart';
 import 'package:karing/app/modules/board_provider_manager.dart';
 import 'package:karing/app/modules/board_provider_notice_manager.dart';
@@ -50,7 +49,6 @@ import 'package:karing/screens/themes.dart';
 import 'package:karing/screens/urltest_settings_screen.dart';
 import 'package:karing/screens/useragent_settings_screen.dart';
 import 'package:karing/screens/uwp_loopback_exemption_windows_screen.dart';
-import 'package:karing/screens/version_update_screen.dart';
 import 'package:karing/screens/webview_helper.dart';
 import 'package:karing/screens/widgets/framework.dart';
 import 'package:karing/screens/widgets/text_field.dart';
@@ -79,16 +77,9 @@ class _SettingScreenState extends LasyRenderingState<SettingsScreen> {
 
     NoticeManager.onEventCheck.add(onNotice);
     BoardProviderNoticeManager.onEventCheck.add(onNotice);
-    AutoUpdateManager.onEventCheck.add(onUpdate);
   }
 
   void onNotice() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  void onUpdate() {
     if (mounted) {
       setState(() {});
     }
@@ -102,7 +93,6 @@ class _SettingScreenState extends LasyRenderingState<SettingsScreen> {
   void dispose() {
     NoticeManager.onEventCheck.remove(onNotice);
     BoardProviderNoticeManager.onEventCheck.remove(onNotice);
-    AutoUpdateManager.onEventCheck.remove(onUpdate);
     super.dispose();
     SettingManager.save();
   }
@@ -194,8 +184,6 @@ class _SettingScreenState extends LasyRenderingState<SettingsScreen> {
   Future<List<GroupItem>> getGroupOptions() async {
     final tcontext = Translations.of(context);
 
-    AutoUpdateCheckVersion versionCheck = AutoUpdateManager.getVersionCheck();
-    String? installer = await AutoUpdateManager.checkReplace();
     var settingConfig = SettingManager.getConfig();
     var remoteConfig = RemoteConfigManager.getConfig();
     ServerConfigGroupItem? item;
@@ -386,37 +374,19 @@ class _SettingScreenState extends LasyRenderingState<SettingsScreen> {
       );
     }
 
-    // Windows keeps the update action without an empty Notice section.
-    if (!Platform.isWindows || versionCheck.newVersion) {
+    if (!Platform.isWindows) {
       groupOptions.add(
         GroupItem(
           options: [
-            if (!Platform.isWindows)
-              GroupItemOptions(
-                pushOptions: GroupItemPushOptions(
-                  name: tcontext.meta.notice,
-                  reddot: noticeItem != null || providerNoticeItem != null,
-                  onPush: () async {
-                    await onTapNotice();
-                  },
-                ),
+            GroupItemOptions(
+              pushOptions: GroupItemPushOptions(
+                name: tcontext.meta.notice,
+                reddot: noticeItem != null || providerNoticeItem != null,
+                onPush: () async {
+                  await onTapNotice();
+                },
               ),
-            if (versionCheck.newVersion) ...[
-              GroupItemOptions(
-                pushOptions: GroupItemPushOptions(
-                  name: tcontext.SettingsScreen.hasNewVersion(
-                    p: versionCheck.version,
-                  ),
-                  reddot: versionCheck.newVersion,
-                  reddotColor: installer != null
-                      ? Colors.red
-                      : Colors.red.withValues(alpha: 0.5),
-                  onPush: () async {
-                    await onTapNewVersion();
-                  },
-                ),
-              ),
-            ],
+            ),
           ],
         ),
       );
@@ -1552,39 +1522,6 @@ class _SettingScreenState extends LasyRenderingState<SettingsScreen> {
       ),
     );
     setState(() {});
-  }
-
-  Future<void> onTapNewVersion() async {
-    AutoUpdateCheckVersion versionCheck = AutoUpdateManager.getVersionCheck();
-    if (!versionCheck.newVersion) {
-      setState(() {});
-      return;
-    }
-
-    //item-beta://testflight.apple.com/join/RLU59OsJ or https://testflight.apple.com/join/RLU59OsJ
-    var remoteConfig = RemoteConfigManager.getConfig();
-    String url = remoteConfig.download.isEmpty
-        ? versionCheck.url
-        : remoteConfig.download;
-    if (AutoUpdateManager.isSupport()) {
-      String? installerNew = await AutoUpdateManager.checkReplace();
-      if (installerNew != null) {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            settings: VersionUpdateScreen.routeSettings(),
-            builder: (context) => const VersionUpdateScreen(),
-          ),
-        );
-      } else {
-        await UrlLauncherUtils.loadUrl(
-          url,
-          mode: LaunchMode.externalApplication,
-        );
-      }
-    } else {
-      await UrlLauncherUtils.loadUrl(url, mode: LaunchMode.externalApplication);
-    }
   }
 
   Future<void> onTapAddProfile() async {

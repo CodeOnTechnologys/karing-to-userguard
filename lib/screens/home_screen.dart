@@ -15,7 +15,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inapp_notifications/flutter_inapp_notifications.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:karing/app/local_services/vpn_service.dart';
-import 'package:karing/app/modules/auto_update_manager.dart';
 import 'package:karing/app/modules/biz.dart';
 import 'package:karing/app/modules/board_provider_manager.dart';
 import 'package:karing/app/modules/board_provider_notice_manager.dart';
@@ -973,9 +972,6 @@ class _HomeScreenState extends LasyRenderingState<HomeScreen>
       setState(() {});
     });
     BoardProviderNoticeManager.onEventCheck.add(() {
-      setState(() {});
-    });
-    AutoUpdateManager.onEventCheck.add(() {
       setState(() {});
     });
     DialogUtils.faqCallback = (BuildContext context, String text) async {
@@ -2497,7 +2493,6 @@ class _HomeScreenState extends LasyRenderingState<HomeScreen>
     final tcontext = Translations.of(context);
     Size windowSize = MediaQuery.of(context).size;
     var settingConfig = SettingManager.getConfig();
-    AutoUpdateCheckVersion checkVersion = AutoUpdateManager.getVersionCheck();
     final notices = NoticeManager.getNotices();
     final providerNotices = BoardProviderNoticeManager.getNotices();
     NoticeItem? noticeItem;
@@ -2606,8 +2601,7 @@ class _HomeScreenState extends LasyRenderingState<HomeScreen>
                                         size: 26,
                                       ),
                                     ),
-                                    if (checkVersion.newVersion ||
-                                        noticeItem != null ||
+                                    if (noticeItem != null ||
                                         providerNoticeItem != null) ...[
                                       Positioned(
                                         left: 10,

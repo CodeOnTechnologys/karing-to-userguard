@@ -50,7 +50,7 @@ internal sealed class SubscriptionInfo {
                 var request=(HttpWebRequest)WebRequest.Create(uri);
                 request.Method="HEAD";request.AllowAutoRedirect=false;
                 request.Timeout=9000;request.ReadWriteTimeout=9000;
-                request.UserAgent="UserGuardVPN/0.0.01 (Windows)";
+                request.UserAgent="UserGuardVPN/0.0.02 (Windows)";
                 using(var response=(HttpWebResponse)request.GetResponse()){
                     if(response.StatusCode!=HttpStatusCode.OK)return;
                     string value=Decode(response.Headers["announce"]);
