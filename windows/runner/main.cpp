@@ -2,7 +2,16 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 #include <winuser.h>
-// #include <protocol_handler_windows/protocol_handler_windows_plugin_c_api.h>
+#ifdef USERGUARD_PREBUILT
+// The packaged plugin exposes the 0.3.1 C API without an import library.
+static bool ForwardProtocolUrl() {
+  auto dll = LoadLibraryExW(L"protocol_handler_plugin.dll", nullptr,
+      LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+  auto forward = dll ? reinterpret_cast<bool (*)()>(
+      GetProcAddress(dll, "ProtocolHandlerForwardToRunningInstance")) : nullptr;
+  return forward && forward();
+}
+#endif
 #include "flutter_window.h"
 #include "utils.h"
 // #include <sentry.h>
@@ -43,6 +52,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance,
   sentry_options_set_debug(options, 1);
   sentry_init(options);*/
 
+#ifdef USERGUARD_PREBUILT
+  if (ForwardProtocolUrl()) return EXIT_SUCCESS;
+#endif
   const wchar_t* kWindowName = L"UserGuard VPN";
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.

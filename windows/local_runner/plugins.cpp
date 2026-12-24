@@ -24,11 +24,9 @@ void RegisterPlugins(flutter::PluginRegistry* registry) {
   PLUGIN("flutter_secure_storage_windows_plugin", FlutterSecureStorageWindowsPlugin);
   PLUGIN("open_dir_windows_plugin", OpenDirWindowsPluginCApi);
   PLUGIN("permission_handler_windows_plugin", PermissionHandlerWindowsPlugin);
-  PLUGIN("protocol_handler_plugin", ProtocolHandlerPlugin);
+  PLUGIN("protocol_handler_plugin", ProtocolHandlerPluginCApi);
   PLUGIN("screen_capturer_windows_plugin", ScreenCapturerWindowsPluginCApi);
-  PLUGIN("screen_retriever_windows_plugin", ScreenRetrieverWindowsPluginCApi);
   PLUGIN("share_plus_plugin", SharePlusWindowsPluginCApi);
   PLUGIN("url_launcher_windows_plugin", UrlLauncherWindows);
   PLUGIN("vpn_service_plugin", VpnServicePlugin);
-  PLUGIN("window_manager_plugin", WindowManagerPlugin);
 }

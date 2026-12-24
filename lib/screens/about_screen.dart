@@ -186,7 +186,7 @@ class _AboutScreenState extends LasyRenderingState<AboutScreen> {
         GroupItemOptions(
           textOptions: GroupItemTextOptions(
             name: tcontext.meta.version,
-            text: Platform.isWindows ? '0.0.01' : AppUtils.getBuildinVersion(),
+            text: Platform.isWindows ? '0.0.02' : AppUtils.getBuildinVersion(),
           ),
         ),
         GroupItemOptions(

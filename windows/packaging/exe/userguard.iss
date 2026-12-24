@@ -1,16 +1,17 @@
 ﻿#define Root "..\..\..\"
 #define Product "UserGuard VPN"
 #define Launcher "UserGuard VPN.exe"
+#define Package Root + "build\package\"
 #define Runtime "UserGuard VPN\"
 [Setup]
 AppName={#Product}
-AppVersion=0.0.01
+AppVersion=0.0.02
 AppPublisher=UserGuard
 VersionInfoDescription=UserGuard VPN Setup
 VersionInfoProductName={#Product}
-VersionInfoVersion=0.0.1.0
-VersionInfoTextVersion=0.0.01
-VersionInfoProductTextVersion=0.0.01
+VersionInfoVersion=0.0.2.0
+VersionInfoTextVersion=0.0.02
+VersionInfoProductTextVersion=0.0.02
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 #ifdef TestInstall
@@ -48,13 +49,15 @@ FinishedLabel=UserGuard VPN is ready. Open it from the Start menu and approve th
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-Source: "{#Root}{#Launcher}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#Root}{#Runtime}*.dll"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
-Source: "{#Root}{#Runtime}karing.exe"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
-Source: "{#Root}{#Runtime}karingService.exe"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
-Source: "{#Root}{#Runtime}crashpad_handler.exe"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
-Source: "{#Root}{#Runtime}LICENSE.md"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
-Source: "{#Root}{#Runtime}data\*"; DestDir: "{app}\UserGuard VPN\data"; Excludes: "*.log,*.dmp,*.bak"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "COPYING.txt"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
+Source: "{#Package}{#Runtime}LICENSE.*.md"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
+Source: "{#Package}{#Launcher}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Package}{#Runtime}*.dll"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
+Source: "{#Package}{#Runtime}karing.exe"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
+Source: "{#Package}{#Runtime}karingService.exe"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
+Source: "{#Package}{#Runtime}crashpad_handler.exe"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
+Source: "{#Package}{#Runtime}LICENSE.md"; DestDir: "{app}\UserGuard VPN"; Flags: ignoreversion
+Source: "{#Package}{#Runtime}data\*"; DestDir: "{app}\UserGuard VPN\data"; Excludes: "*.log,*.dmp,*.bak"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 #ifdef TestInstall

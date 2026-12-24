@@ -82,7 +82,7 @@ internal sealed class AboutName : Form {
             if (depth==5 && headings.Contains(label)) about=true;
             if (about && depth>5) {
                 if(version){
-                    if(System.Text.RegularExpressions.Regex.IsMatch(label,@"\s(?:1\.2\.28[.+]3100|0\.0\.0?1(?:[.+]0)?)$"))
+                    if(System.Text.RegularExpressions.Regex.IsMatch(label,@"\s(?:1\.2\.29[.+]3211|0\.0\.0?2(?:[.+]0)?)$"))
                         row=LocationOf(node);
                 }else if(label.EndsWith("Karing",StringComparison.Ordinal)
                     && names.Contains(label.Substring(0,label.Length-6).Trim())) row=LocationOf(node);

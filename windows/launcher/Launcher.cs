@@ -8,9 +8,9 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 [assembly: AssemblyTitle("UserGuard VPN Launcher")]
 [assembly: AssemblyProduct("UserGuard VPN")]
-[assembly: AssemblyVersion("0.0.1.0")]
-[assembly: AssemblyFileVersion("0.0.01")]
-[assembly: AssemblyInformationalVersion("0.0.01")]
+[assembly: AssemblyVersion("0.0.2.0")]
+[assembly: AssemblyFileVersion("0.0.02")]
+[assembly: AssemblyInformationalVersion("0.0.02")]
 [assembly: AssemblyDescription("Opens the local UserGuard VPN build")]
 internal static class Launcher {
     [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr window, int command);

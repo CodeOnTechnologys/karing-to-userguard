@@ -2,16 +2,24 @@
 
 Use the UserGuard VPN desktop or Start menu shortcut and approve the Windows administrator prompt for TUN. Keep UserGuard VPN.exe beside the UserGuard VPN folder. The original Karing shortcut opens a different installation. Exit via the tray menu before switching apps.
 
-This local build uses the Karing 1.2.28.3100 Windows runner source, a custom plugin registration file, your UserGuard icon and the matching installed Flutter runtime. The runtime checks for the internal name karing.exe. Its compiled Dart code and VPN service are unchanged. The launcher sets the Windows tray tooltip to UserGuard VPN for the verified local runtime. The network adapter and some internal settings can still say Karing. The upstream updater does not build this custom runner.
+This build combines the UserGuard runner and launcher with the compiled Dart app, service, DLLs and data from [Karing 1.2.29.3211](https://github.com/KaringX/karing/releases/tag/v1.2.29.3211). Keep the internal filename karing.exe. The network adapter and internal settings can still say Karing. The upstream updater does not build this custom runner.
 
 Settings and profiles live in %APPDATA%\UserGuard\UserGuard VPN. They were copied from the original profile once. Future edits are separate. Do not distribute the profile directory.
 
 ## Rebuild
 
-Exit the app from the system tray first. From the project root in PowerShell, run the following commands with Flutter, Visual Studio 2026 C++ Build Tools and the matching installed Karing release available.
+Exit the app from the tray. Use Windows x64 with curl.exe, tar.exe, Visual Studio 2026 C++ Build Tools, CMake, Windows SDK, .NET Framework 4.x and Inno Setup 6. Run in PowerShell from the repository root.
 
     .\windows\local_runner\build.ps1
     .\windows\launcher\build.cmd
+    if ($LASTEXITCODE) { throw 'Launcher failed' }
+    .\windows\packaging\exe\build-userguard.ps1
+    Get-FileHash .\build\installer\UserGuard-VPN-Setup.exe -Algorithm SHA256
+    Start-Process '.\build\package\UserGuard VPN.exe' -Verb RunAs
+
+The runner checks SHA-256 digests for build\3211.zip, build\wrapper.zip and build\flutter-release.zip. It downloads missing archives and verifies the Flutter 3.50.4 release DLL against Karing before compiling. The official ZIP has build 3210 in version.json. Staging sets it to 3211 to agree with the executable and tagged pubspec. The runner uses 12 plugin registrations and the protocol handler C API. The new Hive native asset requires hive_ce_zlib.dll.
+
+Each build replaces the generated runtime in build\package from a fresh extraction. Keep personal files outside that directory. Setup checks build\runtime-sha256.json and excludes the separate crash reporting directory. The installer's application ID remains B6900AE9-3975-4BFA-82DE-D2D728ECC2A6.
 
 The local build uses the compiled Flutter payload. Editing Dart files requires the unavailable private source dependencies and a full Flutter build. See LICENSE.md for the upstream license.
 
@@ -63,4 +71,4 @@ Edit windows/launcher/privacy.html and the English and Chinese summaries in asse
 
 ## Windows release version
 
-The UserGuard VPN launcher and installer display 0.0.01. Their numeric Windows version is 0.0.1.0. Keep the internal karing.exe and Flutter version.json at 1.2.28+3100 to pass the compiled app's startup check. The launcher displays the UserGuard release in the About version row. The upstream updater remains independent.
+The UserGuard VPN launcher and installer display 0.0.02. Their numeric Windows version is 0.0.2.0. Keep the internal karing.exe and Flutter version.json at 1.2.29+3211 to pass the compiled app's startup check. The launcher displays the UserGuard release in the About version row. The upstream updater remains independent.

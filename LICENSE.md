@@ -1,7 +1,7 @@
 # UserGuard VPN for Windows
 
 UserGuard VPN is based on [Karing](https://github.com/KaringX/karing)
-1.2.28+3100. The Windows modifications include the UserGuard launcher,
+1.2.29+3211. The Windows modifications include the UserGuard launcher,
 dashboard, branding and installer.
 
 This project continues under the [GNU General Public License, version 3
