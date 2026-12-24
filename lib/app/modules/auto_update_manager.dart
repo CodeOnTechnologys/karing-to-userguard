@@ -105,10 +105,7 @@ class AutoUpdateManager {
   static final AutoUpdateCheckVersion _versionCheck = AutoUpdateCheckVersion();
 
   static bool isSupport() {
-    return Platform.isWindows ||
-        Platform.isAndroid ||
-        Platform.isMacOS ||
-        Platform.isLinux;
+    return Platform.isAndroid || Platform.isMacOS || Platform.isLinux;
   }
 
   static List<String> updateChannels() {
@@ -116,6 +113,9 @@ class AutoUpdateManager {
   }
 
   static Future<void> init() async {
+    if (!isSupport()) {
+      return;
+    }
     _fileSaver.setSavePath(await PathUtils.autoUpdateFilePath());
     await load();
     String version = AppUtils.getBuildinVersion();
