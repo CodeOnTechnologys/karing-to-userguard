@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
@@ -11,11 +12,14 @@ using Accessibility;
 internal sealed partial class Dashboard {
     internal sealed class PickerRow {
         public Rectangle bounds, protocol, latency;
-        public string name, type="", ping="", query="";
+        public string name, type="", ping="", query="", note="";
         public bool search, focused, server;
         public ProfileCard profile;
         public string Title {
             get {return Regex.Replace(name,@"^\d+\s*\n","").Split('\n')[0].Trim();}
+        }
+        public bool IsGroup {
+            get {return !search && profile==null && !server && Title.Contains("[");}
         }
     }
 
@@ -30,20 +34,31 @@ internal sealed partial class Dashboard {
     sealed class Node { public string tag {get;set;} }
     sealed class NodeGroup {
         public bool enable {get;set;}
+        public string remark {get;set;}
+        public string urlOrPath {get;set;}
         public Node[] servers {get;set;}
         public Traffic traffic {get;set;}
     }
     internal sealed class ProfileSummary {
         public string nodes, server;
         public DateTime? expiry;
+        public string[] remote=new string[0];
+    }
+    internal static bool IsRemoteUrl(string url){
+        return !String.IsNullOrEmpty(url) &&
+            (url.StartsWith("http://",StringComparison.OrdinalIgnoreCase) ||
+             url.StartsWith("https://",StringComparison.OrdinalIgnoreCase));
     }
     internal static ProfileSummary ReadSummary(string json,string server){
         var profiles=new JavaScriptSerializer{MaxJsonLength=Int32.MaxValue}.Deserialize<ProfileList>(json);
         if(profiles==null || profiles.items==null)throw new InvalidDataException();
         int total=0,groups=0,matches=0;
         NodeGroup only=null,matched=null;
+        var remote=new List<string>();
         foreach(var group in profiles.items){
-            if(group==null || !group.enable || group.servers==null || group.servers.Length==0)continue;
+            if(group==null)continue;
+            if(group.enable && !String.IsNullOrEmpty(group.remark) && IsRemoteUrl(group.urlOrPath))remote.Add(group.remark);
+            if(!group.enable || group.servers==null || group.servers.Length==0)continue;
             total+=group.servers.Length;
             groups++;
             only=group;
@@ -57,7 +72,8 @@ internal sealed partial class Dashboard {
                 }
             }
         }
-        var result=new ProfileSummary{server=server,nodes=total.ToString("N0")+(total==1?" node total":" nodes total")};
+        var result=new ProfileSummary{server=server,nodes=total.ToString("N0")+(total==1?" node total":" nodes total"),
+            remote=remote.ToArray()};
         var selected=groups==1?only:matches==1?matched:null;
         DateTime date;
         if(selected!=null && selected.traffic!=null &&
@@ -85,12 +101,36 @@ internal sealed partial class Dashboard {
             finally{Interlocked.Exchange(ref counting,0);}
         });
     }
+    bool IsRemoteGroup(string title){
+        var match=Regex.Match(title,@"^(.+?)\[\d+\]");
+        string name=(match.Success?match.Groups[1].Value:title).Trim();
+        foreach(var remark in profileSummary.remote)
+            if(String.Equals(remark,name,StringComparison.Ordinal))return true;
+        return false;
+    }
+    static void ReadGroupHeader(IAccessible node,PickerRow row){
+        int count=Math.Min(6,node.accChildCount),got;
+        if(count<=0)return;
+        object[] children=new object[count];
+        if(AccessibleChildren(node,0,count,children,out got)<0)return;
+        string title=null,expire="";
+        for(int i=0;i<got;i++){
+            var child=children[i] as IAccessible;
+            if(child==null)continue;
+            string name=(child.get_accName(0)??"").Trim();
+            if(Regex.IsMatch(name,@"^(.*?\[\d+\])(?:\. .*)?$"))title=name;
+            else if(name.EndsWith(". Refresh Traffic",StringComparison.Ordinal))expire=Clean(name,"Refresh Traffic");
+        }
+        if(title==null)return;
+        row.note=(row.name+"   "+expire).Trim();
+        row.name=title;
+    }
     static void ReadPickerRow(IAccessible node, Snapshot page){
         var box=Rect(node);
         if(box.Bottom<=page.body.Top || box.Top>=page.body.Bottom ||
            box.Width<page.area.Width/2 || box.Height<=0)return;
         int role=Convert.ToInt32(node.get_accRole(0));
-        if(role!=20 && role!=41 && role!=42)return;
+        if(role!=20 && role!=41 && role!=42 && role!=43)return;
         var row=new PickerRow{bounds=box,search=role==42,name=(node.get_accName(0)??"").Trim()};
         if(row.search){
             row.query=node.get_accValue(0)??"";
@@ -98,6 +138,7 @@ internal sealed partial class Dashboard {
         }else if(page.profiles && role==20){
             row.profile=ReadProfileCard(node,row);
         }
+        if(role==20 && !row.search && row.profile==null && !Regex.IsMatch(row.name,@"^\d+\s*\n"))ReadGroupHeader(node,row);
         if(!row.search && row.profile==null && row.name=="")return;
         // Numbered rows expose the protocol and latency as separate cells.
         // Headers and Direct/Block use different semantics and have no index.
@@ -185,6 +226,18 @@ internal sealed partial class Dashboard {
             if(box.Height<8)return;
             y=box.Top+box.Height/2-pane.Top;
             x=pane.Width/3;
+            if(row.IsGroup){
+                // A profile group item is the title line plus the traffic line
+                // below it, so aim at the title line instead of the item centre.
+                if(row.bounds.Top<current.body.Top)return;
+                y=row.bounds.Top-pane.Top+(int)(13*dpi);
+                if(key[0]=='u'){
+                    // Flutter's update icon sits 69 logical px from the right
+                    // edge (15 gap, 26 bolt, 5 gap, 10 pad, 26 icon).
+                    if(!IsRemoteGroup(row.Title))return;
+                    x=pane.Width-(int)(69*dpi);
+                }
+            }
             if(key[0]=='p' || key[0]=='f'){
                 var cell=key[0]=='p'?row.latency:row.protocol;
                 if(cell.IsEmpty){
@@ -251,7 +304,7 @@ internal sealed partial class Dashboard {
         bool auto=!row.server && title=="Auto Select",direct=!row.server && title=="Direct",block=!row.server && title=="Block";
         bool active=auto?data.server.StartsWith("Auto Select",StringComparison.Ordinal):
             String.Equals(title,data.server,StringComparison.Ordinal);
-        bool hot=hover==id || hover=="f"+i || hover=="p"+i;
+        bool hot=hover==id || hover=="f"+i || hover=="p"+i || hover=="u"+i;
         float y=cy-h/2;
         var bounds=new RectangleF(14,y,w-28,h);
         if(row.search){
@@ -266,13 +319,28 @@ internal sealed partial class Dashboard {
         }
         if(!auto && !direct && !block && !row.server){
             if(title=="Recommend")title="Recommended";
-            bool group=title.Contains("[");
-            if(group){
-                Glyph(g,"\uE8B7",29,cy,15,Blue);
+            if(title.Contains("[")){
+                // The accessible name carries the title tooltip twice; keep only
+                // the "Name[count]" part so the row matches the profile remark.
+                var named=Regex.Match(title,@"^(.*?\[\d+\])(?:\. .*)?$");
+                if(named.Success)title=named.Groups[1].Value;
+                bool update=IsRemoteGroup(title);
+                // Title and update button sit on the first line of a profile
+                // group item; the traffic line is drawn below them.
+                float line=(row.bounds.Top-picker.area.Top)/scale+13;
+                Glyph(g,"\uE8B7",29,line,15,Blue);
+                if(update){
+                    // Registered before the row hit so the button wins Hit().
+                    hits["u"+i]=new RectangleF(w-86,line-17,34,34);
+                    Box(g,w-86,line-17,34,34,11,hover=="u"+i?C(0x1d3859):Card,hover=="u"+i?Blue:Line);
+                    Glyph(g,"\uE896",w-69,line,16,hover=="u"+i?Ink:Blue);
+                }
                 hits[id]=bounds;
+                TextAt(g,title,47,line,w-47-(update?62:20),13,hot?Blue:Muted,true);
+                if(row.note!="" && h>=54)TextAt(g,row.note,47,line+26,w-62,11.5f,Muted);
+                return;
             }
-            float left=group?47:19;
-            TextAt(g,title,left,cy,w-left-20,13,hot?Blue:Muted,true);
+            TextAt(g,title,19,cy,w-39,13,hot?Blue:Muted,true);
             return;
         }
         var accent=auto?Mint:block?C(0xff899b):Blue;
